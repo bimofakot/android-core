@@ -35,7 +35,7 @@ dependencyResolutionManagement {
         mavenCentral()
         maven("https://jitpack.io") {
             content {
-                includeGroup("com.github.bimofakot.android-core")
+                includeGroup("com.github.bimofakot")
             }
         }
     }
@@ -46,7 +46,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.bimofakot.android-core:core-common:v0.1.0")
+    implementation("com.github.bimofakot:android-core:v0.1.0")
 }
 ```
 
