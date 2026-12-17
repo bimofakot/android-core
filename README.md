@@ -2,7 +2,7 @@
 
 [![JitPack](https://jitpack.io/v/bimofakot/android-core.svg)](https://jitpack.io/#bimofakot/android-core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![API](https://img.shields.io/badge/API-26%2B-brightgreen.svg)](https://android-arsenal.com/api?level=26)
+[![API](https://img.shields.io/badge/API-26%2B-brightgreen.svg)](https://developer.android.com/about/versions/oreo/android-8.0)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF.svg)](https://kotlinlang.org)
 
 Kumpulan modul inti Android (**Kotlin & Jetpack Compose Material 3**) yang digunakan bersama pada ekosistem aplikasi Massbim Dev (`mass-void`, `mass-print`, `mass-pdf`, dan `AdHunter`).
