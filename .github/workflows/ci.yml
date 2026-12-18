@@ -42,5 +42,5 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Jalankan Unit Test & Build Sample (Debug + Release R8)
-        run: ./gradlew :core-common:testDebugUnitTest :sample:assembleDebug :sample:assembleRelease --stacktrace
+        run: ./gradlew :core-common:testDebugUnitTest :core-network:testDebugUnitTest :sample:assembleDebug :sample:assembleRelease --stacktrace
         

@@ -8,6 +8,7 @@ ktlint = "15.0.1"
 junit = "4.13.2"
 activityCompose = "1.13.0"
 androidxCore = "1.20.0"
+exifinterface = "1.4.2"
 
 # SDK
 minSdk = "26"
@@ -23,6 +24,8 @@ androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = 
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }
