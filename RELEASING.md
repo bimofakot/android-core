@@ -8,8 +8,9 @@ Selama masih menggunakan **JitPack (`v0.x`)**, rilis dilakukan secara manual tan
 3. Buat GitHub Release baru dengan:
    - **Tag:** `v<major>.<minor>.<patch>`
    - **Target:** `main`
-   - **Title:** `v<major>.<minor>.<patch>` *(pendek & bersih)*
-4. Verifikasi build hijau di `https://jitpack.io/#bimofakot/android-core`.
+   - **Title:** `v<major>.<minor>.<patch>` *(pendek & bersih, tanpa sub-judul tambahan di body)*
+4. Isi deskripsi menggunakan **Template Release Notes** di bawah ini.
+5. Verifikasi build hijau di `[https://jitpack.io/#bimofakot/android-core](https://jitpack.io/#bimofakot/android-core)`.
 
 ## Template Release Notes
 ````markdown
@@ -17,15 +18,20 @@ Selama masih menggunakan **JitPack (`v0.x`)**, rilis dilakukan secara manual tan
 - **`:nama-modul` — `NamaKomponen`**: Deskripsi singkat 1 baris (`package.lengkap`).
 
 ## Changed
-- **`:nama-modul`**: Perubahan perilaku yang masih kompatibel (hapus jika tidak ada).
+- **`:nama-modul`**: Perubahan perilaku atau penyesuaian yang masih kompatibel (hapus bagian ini jika tidak ada).
 
 ## Fixed
-- **`:nama-modul`**: Perbaikan bug atau warning (hapus jika tidak ada).
+- **`:nama-modul`**: Perbaikan bug atau warning (hapus bagian ini jika tidak ada).
+
+## Maintenance & Documentation
+- Ringkasan pembaruan dokumen, konfigurasi, atau dependensi (hapus bagian ini jika tidak ada).
 
 ## Compatibility & Integration
 - **Sifat rilis:** `Additive (non-breaking)` / `Breaking change`
 - **Koordinat JitPack:**
-  ```kotlin
-  implementation("com.github.bimofakot.android-core:<nama-modul>:vX.Y.Z")
-  ``` 
+```kotlin
+implementation("com.github.bimofakot.android-core:<nama-modul>:vX.Y.Z")
+```
+
+**Full Changelog**: https://github.com/bimofakot/android-core/compare/vPREV...vX.Y.Z
 ````
