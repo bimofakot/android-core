@@ -1,5 +1,6 @@
 package com.massbim.sample
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.massbim.core.common.crash.CrashRecoveryManager
+import com.massbim.core.network.report.BugReportConfig
+import com.massbim.core.network.report.BugReportRepository
+import com.massbim.core.network.update.GitHubUpdateConfig
+import com.massbim.core.network.update.SemVerComparator
+import com.massbim.core.network.update.Sha256SumsParser
+import java.io.File
 
 class MainActivity : ComponentActivity() {
 
@@ -42,6 +49,7 @@ class MainActivity : ComponentActivity() {
             versionName = BuildConfig.VERSION_NAME,
             versionCode = BuildConfig.VERSION_CODE,
         )
+        verifyCoreNetworkSmoke(this)
 
         setContent {
             MaterialTheme {
@@ -49,10 +57,37 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun verifyCoreNetworkSmoke(context: Context) {
+        val repo = BugReportRepository(
+            context = context,
+            config = BugReportConfig(appName = "AndroidCoreSample"),
+        )
+        val hasUpdate = SemVerComparator.isNewerVersion("v0.2.0", "0.1.0")
+        val hashMatch = Sha256SumsParser.parseExpectedHash(
+            sumsContent = "${"a".repeat(64)}  Sample-v0.2.0.apk",
+            targetFileName = "Sample-v0.2.0.apk",
+        )
+        val updateConfig = GitHubUpdateConfig(
+            owner = "bimofakot",
+            repo = "android-core",
+            apkNamePrefix = "Sample-v",
+            userAgentAppName = "AndroidCoreSample",
+            currentVersionName = BuildConfig.VERSION_NAME,
+        )
+        if (
+            repo.hashCode() == 0 &&
+            hasUpdate &&
+            hashMatch != null &&
+            updateConfig.latestReleaseUrl.isNotEmpty()
+        ) {
+            error("unreachable")
+        }
+    }
 }
 
 @Composable
-private fun SampleScreen(cacheDir: java.io.File) {
+private fun SampleScreen(cacheDir: File) {
     var reportText by remember {
         mutableStateOf(CrashRecoveryManager.readPendingCrashReport(cacheDir)?.summaryText)
     }
@@ -71,7 +106,7 @@ private fun SampleScreen(cacheDir: java.io.File) {
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) — Pengujian :core-common",
+                text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) — Pengujian :core-common & :core-network",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
