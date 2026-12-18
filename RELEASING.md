@@ -12,7 +12,7 @@ Selama masih menggunakan **JitPack (`v0.x`)**, rilis dilakukan secara manual tan
 4. Verifikasi build hijau di `https://jitpack.io/#bimofakot/android-core`.
 
 ## Template Release Notes
-```markdown
+````markdown
 ## Added
 - **`:nama-modul` — `NamaKomponen`**: Deskripsi singkat 1 baris (`package.lengkap`).
 
@@ -27,4 +27,5 @@ Selama masih menggunakan **JitPack (`v0.x`)**, rilis dilakukan secara manual tan
 - **Koordinat JitPack:**
   ```kotlin
   implementation("com.github.bimofakot.android-core:<nama-modul>:vX.Y.Z")
-  ```
+  ``` 
+````
