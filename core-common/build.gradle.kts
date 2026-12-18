@@ -34,6 +34,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
 }
 
@@ -42,7 +43,7 @@ publishing {
         register<MavenPublication>("release") {
             groupId = "com.github.bimofakot.android-core"
             artifactId = "core-common"
-            version = "0.1.0"
+            version = "0.3.0"
 
             afterEvaluate {
                 from(components["release"])
