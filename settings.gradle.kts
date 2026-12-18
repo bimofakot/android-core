@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 rootProject.name = "android-core"
 
 include(":core-common")
+include(":sample")
