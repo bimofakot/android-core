@@ -18,7 +18,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
-        versionName = "0.2.0"
+        versionName = "0.4.0"
     }
 
     buildTypes {
@@ -52,6 +52,7 @@ kotlin {
 dependencies {
     implementation(project(":core-common"))
     implementation(project(":core-network"))
+    implementation(project(":core-ui"))
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)

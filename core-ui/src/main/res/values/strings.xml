@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="massbim_action_retry">Coba Lagi</string>
+    <string name="massbim_action_close">Tutup</string>
+    <string name="massbim_action_cancel">Batal</string>
+    <string name="massbim_action_later">Nanti</string>
+    <string name="massbim_action_understood">Mengerti</string>
+    <string name="massbim_action_copy">Salin</string>
+    <string name="massbim_action_send_report">Kirim Laporan</string>
+    <string name="massbim_action_see_all">Lihat Semua</string>
+
+    <!-- Update Sheet -->
+    <string name="massbim_update_title">Pembaruan %1$s</string>
+    <string name="massbim_update_installed_version">Versi terpasang: v%1$s</string>
+    <string name="massbim_update_checking_title">Memeriksa pembaruan…</string>
+    <string name="massbim_update_up_to_date_title">Sudah Versi Terbaru</string>
+    <string name="massbim_update_up_to_date_desc">Kamu sudah menggunakan versi terbaru dari GitHub Releases.</string>
+    <string name="massbim_update_available_title">Tersedia v%1$s</string>
+    <string name="massbim_update_changelog_label">Catatan Perubahan</string>
+    <string name="massbim_update_changelog_fallback">Tidak ada catatan rilis tambahan.</string>
+    <string name="massbim_update_security_notice">Dilindungi verifikasi integritas SHA-256 otomatis.</string>
+    <string name="massbim_update_download_install">Unduh &amp; Pasang</string>
+    <string name="massbim_update_downloading_title">Mengunduh v%1$s…</string>
+    <string name="massbim_update_verifying_title">Memverifikasi keaslian APK…</string>
+    <string name="massbim_update_perm_title">Perlu Izin Pasang Aplikasi</string>
+    <string name="massbim_update_perm_desc">Aktifkan izin \"Izinkan dari sumber ini\" untuk melanjutkan pemasangan pembaruan.</string>
+    <string name="massbim_update_perm_action">Buka Pengaturan Izin</string>
+    <string name="massbim_update_ready_title">Siap Dipasang</string>
+    <string name="massbim_update_ready_desc">Berkas APK v%1$s sudah terverifikasi aman.</string>
+    <string name="massbim_update_install_now">Pasang Sekarang</string>
+    <string name="massbim_update_error_title">Pembaruan Gagal</string>
+    <string name="massbim_update_open_release_page">Buka GitHub</string>
+    <string name="massbim_update_open_changelog">Catatan Versi</string>
+
+    <!-- Crash Report Dialog -->
+    <string name="massbim_crash_title">Aplikasi Sempat Berhenti</string>
+    <string name="massbim_crash_desc">Ringkasan error terakhir tersimpan secara lokal tanpa data pribadi dokumenmu. Kamu bisa mengirimkannya untuk membantu perbaikan.</string>
+    <string name="massbim_crash_preview_label">Ringkasan Error</string>
+
+    <!-- Changelog -->
+    <string name="massbim_changelog_title">Apa yang Baru</string>
+    <string name="massbim_changelog_badge_latest">Terbaru</string>
+    <string name="massbim_changelog_badge_installed">Terpasang</string>
+    <string name="massbim_changelog_cat_feature">Fitur Baru</string>
+    <string name="massbim_changelog_cat_improvement">Peningkatan</string>
+    <string name="massbim_changelog_cat_fix">Perbaikan</string>
+
+    <!-- Bug Report Form -->
+    <string name="massbim_bug_title">Laporkan Masalah / Saran</string>
+    <string name="massbim_bug_category_label">Pilih Topik</string>
+    <string name="massbim_bug_message_label">Ceritakan kendala atau saranmu</string>
+    <string name="massbim_bug_word_count_met">Minimal %1$d kata terpenuhi (%2$d kata)</string>
+    <string name="massbim_bug_word_count_pending">Minimal %1$d kata (%2$d/%1$d kata)</string>
+    <string name="massbim_bug_email_label">Email Balasan (opsional)</string>
+    <string name="massbim_bug_attachments_label">Lampiran Foto (%1$d/%2$d)</string>
+    <string name="massbim_bug_add_photo">Tambah Foto</string>
+    <string name="massbim_bug_remove_photo_cd">Hapus lampiran %1$s</string>
+    <string name="massbim_bug_include_diagnostics">Sertakan info perangkat</string>
+    <string name="massbim_bug_include_crash">Lampirkan log crash terakhir</string>
+    <string name="massbim_bug_cooldown">Tunggu %1$dd untuk kirim lagi</string>
+    <string name="massbim_bug_submitting">Mengirim laporan…</string>
+    <string name="massbim_bug_email_fallback">Kirim via Email</string>
+</resources>

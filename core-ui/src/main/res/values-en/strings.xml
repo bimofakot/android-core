@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="massbim_action_retry">Try Again</string>
+    <string name="massbim_action_close">Close</string>
+    <string name="massbim_action_cancel">Cancel</string>
+    <string name="massbim_action_later">Later</string>
+    <string name="massbim_action_understood">Got It</string>
+    <string name="massbim_action_copy">Copy</string>
+    <string name="massbim_action_send_report">Send Report</string>
+    <string name="massbim_action_see_all">See All</string>
+
+    <!-- Update Sheet -->
+    <string name="massbim_update_title">%1$s Update</string>
+    <string name="massbim_update_installed_version">Installed version: v%1$s</string>
+    <string name="massbim_update_checking_title">Checking for updates…</string>
+    <string name="massbim_update_up_to_date_title">Up to Date</string>
+    <string name="massbim_update_up_to_date_desc">You are already using the latest version from GitHub Releases.</string>
+    <string name="massbim_update_available_title">v%1$s Available</string>
+    <string name="massbim_update_changelog_label">Release Notes</string>
+    <string name="massbim_update_changelog_fallback">No additional release notes provided.</string>
+    <string name="massbim_update_security_notice">Protected by automatic SHA-256 integrity verification.</string>
+    <string name="massbim_update_download_install">Download &amp; Install</string>
+    <string name="massbim_update_downloading_title">Downloading v%1$s…</string>
+    <string name="massbim_update_verifying_title">Verifying APK integrity…</string>
+    <string name="massbim_update_perm_title">Install Permission Required</string>
+    <string name="massbim_update_perm_desc">Enable \"Allow from this source\" to continue installing this update.</string>
+    <string name="massbim_update_perm_action">Open Permission Settings</string>
+    <string name="massbim_update_ready_title">Ready to Install</string>
+    <string name="massbim_update_ready_desc">APK v%1$s has been verified successfully.</string>
+    <string name="massbim_update_install_now">Install Now</string>
+    <string name="massbim_update_error_title">Update Failed</string>
+    <string name="massbim_update_open_release_page">Open GitHub</string>
+    <string name="massbim_update_open_changelog">Changelog</string>
+
+    <!-- Crash Report Dialog -->
+    <string name="massbim_crash_title">App Stopped Unexpectedly</string>
+    <string name="massbim_crash_desc">The latest error summary was saved locally without any personal document data. You can send it to help fix this issue.</string>
+    <string name="massbim_crash_preview_label">Error Summary</string>
+
+    <!-- Changelog -->
+    <string name="massbim_changelog_title">What\'s New</string>
+    <string name="massbim_changelog_badge_latest">Latest</string>
+    <string name="massbim_changelog_badge_installed">Installed</string>
+    <string name="massbim_changelog_cat_feature">New Feature</string>
+    <string name="massbim_changelog_cat_improvement">Improvement</string>
+    <string name="massbim_changelog_cat_fix">Fix</string>
+
+    <!-- Bug Report Form -->
+    <string name="massbim_bug_title">Report an Issue / Feedback</string>
+    <string name="massbim_bug_category_label">Select Topic</string>
+    <string name="massbim_bug_message_label">Describe the issue or suggestion</string>
+    <string name="massbim_bug_word_count_met">Minimum %1$d words met (%2$d words)</string>
+    <string name="massbim_bug_word_count_pending">Minimum %1$d words (%2$d/%1$d words)</string>
+    <string name="massbim_bug_email_label">Reply Email (optional)</string>
+    <string name="massbim_bug_attachments_label">Photo Attachments (%1$d/%2$d)</string>
+    <string name="massbim_bug_add_photo">Add Photo</string>
+    <string name="massbim_bug_remove_photo_cd">Remove attachment %1$s</string>
+    <string name="massbim_bug_include_diagnostics">Include device info</string>
+    <string name="massbim_bug_include_crash">Attach latest crash log</string>
+    <string name="massbim_bug_cooldown">Wait %1$ds to send again</string>
+    <string name="massbim_bug_submitting">Sending report…</string>
+    <string name="massbim_bug_email_fallback">Send via Email</string>
+</resources>

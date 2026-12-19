@@ -25,4 +25,5 @@ rootProject.name = "android-core"
 
 include(":core-common")
 include(":core-network")
+include(":core-ui")
 include(":sample")
