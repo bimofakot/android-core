@@ -44,7 +44,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":core-common"))
+    api(project(":core-common"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -60,12 +60,22 @@ dependencies {
 publishing {
     publications {
         register<MavenPublication>("release") {
-            groupId = "com.github.bimofakot.android-core"
+            groupId = project.group.toString()
             artifactId = "core-ui"
-            version = "0.4.0"
+            version = project.version.toString()
 
             afterEvaluate {
                 from(components["release"])
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = "GitHubPackages"
+            url = uri("https://maven.pkg.github.com/bimofakot/android-core")
+            credentials {
+                username = System.getenv("GITHUB_ACTOR") ?: findProperty("gpr.user")?.toString()
+                password = System.getenv("GITHUB_TOKEN") ?: findProperty("gpr.key")?.toString()
             }
         }
     }

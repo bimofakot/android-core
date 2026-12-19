@@ -4,6 +4,38 @@ Semua perubahan penting pada proyek `bimofakot/android-core` dicatat di file ini
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-19
+
+### Added
+- **Dual Publish (GitHub Packages Maven)**: Menambahkan workflow `.github/workflows/publish-packages.yml` untuk mempublikasikan artefak `:core-common`, `:core-network`, dan `:core-ui` ke GitHub Packages setiap GitHub Release diterbitkan (JitPack tetap menjadi jalur utama tanpa token untuk semua APK).
+
+### Changed
+- **Versi terpusat di root `build.gradle.kts`**: Mengatur `group` dan `version` sekali di blok `subprojects` agar seluruh modul selalu sinkron.
+- **`:core-common`**: Menyeragamkan `compileSdk` ke API 37 `minorApiLevel = 2`.
+- **`:core-ui`**: Mengubah dependensi `:core-common` dari `implementation` menjadi `api` karena `CrashRecoveryReport` diekspos pada API publik.
+
+### Fixed
+- **`:core-network`**: Menambahkan plugin `maven-publish`, `singleVariant("release")`, dan blok `publishing` agar modul terbit di JitPack & GitHub Packages.
+- **`:core-network` — `BugReportRepository`**: Menangkap `IllegalArgumentException` dari validasi HTTPS di `submitReport` agar tidak menyebabkan crash.
+
+### Maintenance & Documentation
+- Memperbarui `README.md`, `CHANGELOG.md` (termasuk entri `v0.4.0`), dan `RELEASING.md`.
+
+[0.4.1]: [https://github.com/bimofakot/android-core/compare/v0.4.0...v0.4.1](https://github.com/bimofakot/android-core/compare/v0.4.0...v0.4.1)
+
+## [0.4.0] - 2026-12-19
+
+### Added
+- **`:core-ui`**: Modul komponen UI Jetpack Compose Material 3 bersama (`resourcePrefix = "massbim_"`, `explicitApi()`, `consumer-rules.pro`, bilingual `values/` & `values-en/`).
+  - `theme/`: `MassbimTheme`, `ThemeMode`, `MassbimShapes`, `MotionAndAccessibility`, `LocalMassbimSemanticColors`.
+  - `components/`: `MassbimEmptyState`, `MassbimErrorState`, `MassbimShimmerBox`.
+  - `update/`: `UpdatePromptState` & `UpdateAvailableSheet`.
+  - `crash/`: `CrashReportDialog`.
+  - `changelog/`: `ChangelogTimeline` & `ChangelogGreetingDialog`.
+  - `report/`: `BugReportForm`.
+
+[0.4.0]: [https://github.com/bimofakot/android-core/compare/v0.3.1...v0.4.0](https://github.com/bimofakot/android-core/compare/v0.3.1...v0.4.0)
+
 ## [0.3.1] - 2026-12-18
 
 ### Added
@@ -14,7 +46,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - Menambahkan `RELEASING.md` sebagai panduan dan template standar rilis.
 - Menambahkan dan kemudian menyederhanakan `.github/release.yml` (rilis manual via `RELEASING.md`).
 
-[0.3.1]: https://github.com/bimofakot/android-core/compare/v0.3.0...v0.3.1
+[0.3.1]: [https://github.com/bimofakot/android-core/compare/v0.3.0...v0.3.1](https://github.com/bimofakot/android-core/compare/v0.3.0...v0.3.1)
 
 ## [0.3.0] - 2026-12-18
 
@@ -23,7 +55,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 - **`:core-common` — `FileSafeguards`**: Pembungkus operasi file (`ensureDirectoryExists`, `safeCreateNewFile`, `safeDelete`, `safeRename`, `safeDeleteRecursively`, `safeMoveFileOrDirectory`, `safeCopyAndVerify`) dengan nilai balik `Boolean` eksplisit untuk kepatuhan *Unused Return Value Checker* Kotlin 2.5.0 (`com.massbim.core.common.util`).
 - Unit test untuk `FileSafeguards` (`FileSafeguardsTest`).
 
-[0.3.0]: https://github.com/bimofakot/android-core/compare/v0.2.0...v0.3.0
+[0.3.0]: [https://github.com/bimofakot/android-core/compare/v0.2.0...v0.3.0](https://github.com/bimofakot/android-core/compare/v0.2.0...v0.3.0)
 
 ## [0.2.0] - 2026-12-18
 
@@ -33,7 +65,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - `SemVerComparator`, `Sha256SumsParser`, dan `GitHubUpdateClient` berbasis `org.json.JSONObject`.
 - Unit test untuk utilitas update (`UpdateUtilsTest`).
 
-[0.2.0]: https://github.com/bimofakot/android-core/compare/v0.1.0...v0.2.0
+[0.2.0]: [https://github.com/bimofakot/android-core/compare/v0.1.0...v0.2.0](https://github.com/bimofakot/android-core/compare/v0.1.0...v0.2.0)
 
 ## [0.1.0] - 2026-12-17
 
@@ -42,4 +74,4 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
   - `CrashRecoveryManager` (tangkap *uncaught exception* lokal ke `cacheDir/last_crash.txt`, sanitasi path).
 - **`:sample`**: APK dummy pengujian internal & verifikasi R8 (`assembleDebug` / `assembleRelease`).
 
-[0.1.0]: https://github.com/bimofakot/android-core/releases/tag/v0.1.0
+[0.1.0]: [https://github.com/bimofakot/android-core/releases/tag/v0.1.0](https://github.com/bimofakot/android-core/releases/tag/v0.1.0)

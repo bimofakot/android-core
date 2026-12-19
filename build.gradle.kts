@@ -5,3 +5,8 @@ plugins {
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.ktlint) apply false
 }
+
+subprojects {
+    group = "com.github.bimofakot.android-core"
+    version = "0.4.1"
+}

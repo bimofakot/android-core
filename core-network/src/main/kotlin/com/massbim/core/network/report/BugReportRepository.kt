@@ -280,6 +280,11 @@ public class BugReportRepository(
                     message = "Gagal terhubung aman ke server: ${e.message}",
                     recommendEmailFallback = true,
                 )
+            } catch (e: IllegalArgumentException) {
+                BugReportSubmitOutcome.Failed(
+                    message = e.message ?: "Alamat server pelaporan tidak valid (wajib HTTPS).",
+                    recommendEmailFallback = true,
+                )
             }
         }
 

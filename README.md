@@ -5,16 +5,16 @@
 [![API](https://img.shields.io/badge/API-26%2B-brightgreen.svg)](https://developer.android.com/about/versions/oreo/android-8.0)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF.svg)](https://kotlinlang.org)
 
-Kumpulan modul inti Android (**Kotlin & Jetpack Compose Material 3**) yang digunakan bersama pada ekosistem aplikasi Massbim Dev (`mass-void`, `mass-print`, `mass-pdf`, dan `AdHunter`).
+Kumpulan modul inti Android (**Kotlin & Jetpack Compose Material 3**) yang digunakan bersama pada ekosistem aplikasi Massbim Dev (`mass-void`, `mass-print`, `mass-pdf`, `AdHunter`, dan proyek baru).
 
 ## Daftar Modul
 
 | Modul | Status | Sifat | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `:core-common` | `v0.3.1` | Offline-only | Utilitas inti tanpa dependensi jaringan/Compose (`CrashRecoveryManager`, `suspendRunCatching`, `FileSafeguards`, `LocaleFormatters`). Aman untuk aplikasi offline seperti `AdHunter`. |
-| `:core-network` | `v0.2.0` | Online-only | Pelaporan bug & pengecekan pembaruan murni `HttpURLConnection` tanpa OkHttp/Retrofit (`BugReportRepository`, `SemVerComparator`, `Sha256SumsParser`, `GitHubUpdateClient`). |
+| `:core-common` | `v0.4.1` | Offline-only | Utilitas inti tanpa dependensi jaringan/Compose (`CrashRecoveryManager`, `suspendRunCatching`, `FileSafeguards`, `LocaleFormatters`). Aman untuk aplikasi offline seperti `AdHunter`. |
+| `:core-network` | `v0.4.1` | Online-only | Pelaporan bug & pengecekan pembaruan murni `HttpURLConnection` tanpa OkHttp/Retrofit (`BugReportRepository`, `SemVerComparator`, `Sha256SumsParser`, `GitHubUpdateClient`). |
+| `:core-ui` | `v0.4.1` | UI (Compose M3) | Tema & komponen Jetpack Compose Material 3 bersama (`MassbimTheme`, `UpdateAvailableSheet`, `CrashReportDialog`, `ChangelogTimeline`, `BugReportForm`) dengan `resourcePrefix = "massbim_"` dan bilingual ID/EN. |
 | `:sample` | Internal | APK Dummy | Smoke test & uji R8 (`assembleDebug` / `assembleRelease`) sebelum rilis tag. |
-| `:core-ui` | *Planned* (`v0.4.0`) | UI | Tema & komponen Jetpack Compose Material 3 bersama (`resourcePrefix = "massbim_"`). |
 
 ## Standar Teknis
 
@@ -23,12 +23,16 @@ Kumpulan modul inti Android (**Kotlin & Jetpack Compose Material 3**) yang digun
 - **Kotlin:** `2.5.0` (`explicitApi()` aktif)
 - **Compose BOM:** `2026.12.00` (Material 3)
 - **Coroutines:** `1.11.0`
-- **SDK:** `minSdk 26` / `targetSdk 37` / `compileSdk 37`
+- **SDK:** `minSdk 26` / `targetSdk 37` / `compileSdk 37` (`minorApiLevel = 2`)
 - **JDK:** `17`
 
-## Cara Pemasangan (JitPack)
+## Distribusi & Cara Pemasangan
 
-1. Tambahkan repositori JitPack di `settings.gradle.kts` (dengan *content filtering* agar Gradle hanya mencari grup library ini ke JitPack):
+Repository ini menerapkan **Dual Publish** mulai `v0.4.1`:
+- **JitPack (Utama — direkomendasikan):** Digunakan oleh seluruh aplikasi Massbim Dev karena tidak memerlukan token untuk repo `Public`.
+- **GitHub Packages Maven (Sekunder):** Cerminan/arsip rilis di tab *Packages* profil GitHub (mewajibkan `PAT` `read:packages`).
+
+1. Tambahkan repositori JitPack di `settings.gradle.kts` (dengan *content filtering*):
 
 ```kotlin
 dependencyResolutionManagement {
@@ -36,7 +40,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("[https://jitpack.io](https://jitpack.io)") {
+        maven("https://jitpack.io") {
             content {
                 includeGroup("com.github.bimofakot")
                 includeGroup("com.github.bimofakot.android-core")
@@ -51,10 +55,13 @@ dependencyResolutionManagement {
 ```kotlin
 dependencies {
     // Offline-only (aman untuk semua aplikasi, termasuk AdHunter)
-    implementation("com.github.bimofakot.android-core:core-common:v0.3.1")
+    implementation("com.github.bimofakot.android-core:core-common:v0.4.1")
 
     // Online-only (untuk Bug Report & Update Checker)
-    implementation("com.github.bimofakot.android-core:core-network:v0.2.0")
+    implementation("com.github.bimofakot.android-core:core-network:v0.4.1")
+
+    // UI Compose Material 3 bersama (bilingual ID/EN)
+    implementation("com.github.bimofakot.android-core:core-ui:v0.4.1")
 }
 ```
 
