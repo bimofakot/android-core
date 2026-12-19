@@ -8,13 +8,19 @@ plugins {
 android {
     namespace = "com.massbim.core.common"
     compileSdk {
-        version = release(libs.versions.compileSdk.get().toInt()) {
+        version = release(
+            libs.versions.compileSdk
+                .get()
+                .toInt(),
+        ) {
             minorApiLevel = 2
         }
     }
 
     defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
+        minSdk = libs.versions.minSdk
+            .get()
+            .toInt()
         consumerProguardFiles("consumer-rules.pro")
     }
 
