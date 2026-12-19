@@ -71,18 +71,20 @@ public fun CrashReportDialog(
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 180.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 180.dp),
                 ) {
                     Text(
                         text = report.summaryText,
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .verticalScroll(rememberScrollState())
-                            .padding(12.dp),
+                        modifier =
+                            Modifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(12.dp),
                     )
                 }
             }

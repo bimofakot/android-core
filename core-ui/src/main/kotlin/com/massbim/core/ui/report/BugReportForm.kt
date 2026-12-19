@@ -97,16 +97,18 @@ public fun BugReportForm(
     val semantic = LocalMassbimSemanticColors.current
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 680.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 680.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
@@ -182,11 +184,12 @@ public fun BugReportForm(
             ) {
                 val metMinWords = state.wordCount >= state.minWords
                 Text(
-                    text = if (metMinWords) {
-                        stringResource(R.string.massbim_bug_word_count_met, state.minWords, state.wordCount)
-                    } else {
-                        stringResource(R.string.massbim_bug_word_count_pending, state.minWords, state.wordCount)
-                    },
+                    text =
+                        if (metMinWords) {
+                            stringResource(R.string.massbim_bug_word_count_met, state.minWords, state.wordCount)
+                        } else {
+                            stringResource(R.string.massbim_bug_word_count_pending, state.minWords, state.wordCount)
+                        },
                     style = MaterialTheme.typography.labelSmall,
                     color = if (metMinWords) semantic.success else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -213,11 +216,12 @@ public fun BugReportForm(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.massbim_bug_attachments_label,
-                        state.attachments.size,
-                        state.maxAttachments,
-                    ),
+                    text =
+                        stringResource(
+                            R.string.massbim_bug_attachments_label,
+                            state.attachments.size,
+                            state.maxAttachments,
+                        ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
@@ -246,9 +250,10 @@ public fun BugReportForm(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
@@ -267,10 +272,11 @@ public fun BugReportForm(
                                 IconButton(onClick = { onRemoveAttachmentClick(attachment.id) }) {
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
-                                        contentDescription = stringResource(
-                                            R.string.massbim_bug_remove_photo_cd,
-                                            attachment.displayName,
-                                        ),
+                                        contentDescription =
+                                            stringResource(
+                                                R.string.massbim_bug_remove_photo_cd,
+                                                attachment.displayName,
+                                            ),
                                     )
                                 }
                             }
@@ -285,9 +291,10 @@ public fun BugReportForm(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -346,9 +353,10 @@ public fun BugReportForm(
                         if (state.showEmailFallback && onEmailFallbackClick != null) {
                             OutlinedButton(
                                 onClick = onEmailFallbackClick,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = accessibility.minTouchTarget),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = accessibility.minTouchTarget),
                             ) {
                                 Icon(Icons.Outlined.Email, contentDescription = null)
                                 Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
@@ -362,9 +370,10 @@ public fun BugReportForm(
             Button(
                 onClick = onSubmitClick,
                 enabled = !state.isSubmitting && state.cooldownRemainingSec == 0,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = accessibility.minTouchTarget),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = accessibility.minTouchTarget),
             ) {
                 if (state.isSubmitting) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -382,9 +391,10 @@ public fun BugReportForm(
             if (onEmailFallbackClick != null) {
                 OutlinedButton(
                     onClick = onEmailFallbackClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = accessibility.minTouchTarget),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = accessibility.minTouchTarget),
                 ) {
                     Icon(Icons.Outlined.Email, contentDescription = null)
                     Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))

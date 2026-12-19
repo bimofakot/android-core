@@ -74,9 +74,10 @@ public fun ChangelogTimeline(
         contentAlignment = Alignment.TopCenter,
     ) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 760.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 760.dp),
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
@@ -107,15 +108,17 @@ private fun TimelineReleaseRow(
     val lineColor = MaterialTheme.colorScheme.outlineVariant
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Canvas(
-            modifier = Modifier
-                .width(20.dp)
-                .fillMaxHeight(),
+            modifier =
+                Modifier
+                    .width(20.dp)
+                    .fillMaxHeight(),
         ) {
             val centerX = size.width / 2f
             val nodeY = 24.dp.toPx()
@@ -142,16 +145,19 @@ private fun TimelineReleaseRow(
         }
 
         Card(
-            modifier = Modifier
-                .weight(1f)
-                .padding(bottom = 14.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isLatest) {
-                    MaterialTheme.colorScheme.surfaceContainerLowest
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                },
-            ),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(bottom = 14.dp),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor =
+                        if (isLatest) {
+                            MaterialTheme.colorScheme.surfaceContainerLowest
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                ),
             shape = MaterialTheme.shapes.medium,
         ) {
             Column(
@@ -237,21 +243,23 @@ private fun ChangelogStatusBadge(
 ) {
     Surface(
         shape = MaterialTheme.shapes.extraSmall,
-        color = if (isPrimary) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.secondaryContainer
-        },
+        color =
+            if (isPrimary) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.secondaryContainer
+            },
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = if (isPrimary) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            },
+            color =
+                if (isPrimary) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                },
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
@@ -262,23 +270,27 @@ public fun ChangelogCategoryBadge(
     category: ChangelogCategory,
     modifier: Modifier = Modifier,
 ) {
-    val (bgColor, textColor, labelRes) = when (category) {
-        ChangelogCategory.FEATURE -> Triple(
-            MaterialTheme.colorScheme.primaryContainer,
-            MaterialTheme.colorScheme.onPrimaryContainer,
-            R.string.massbim_changelog_cat_feature,
-        )
-        ChangelogCategory.IMPROVEMENT -> Triple(
-            MaterialTheme.colorScheme.secondaryContainer,
-            MaterialTheme.colorScheme.onSecondaryContainer,
-            R.string.massbim_changelog_cat_improvement,
-        )
-        ChangelogCategory.FIX -> Triple(
-            MaterialTheme.colorScheme.tertiaryContainer,
-            MaterialTheme.colorScheme.onTertiaryContainer,
-            R.string.massbim_changelog_cat_fix,
-        )
-    }
+    val (bgColor, textColor, labelRes) =
+        when (category) {
+            ChangelogCategory.FEATURE ->
+                Triple(
+                    MaterialTheme.colorScheme.primaryContainer,
+                    MaterialTheme.colorScheme.onPrimaryContainer,
+                    R.string.massbim_changelog_cat_feature,
+                )
+            ChangelogCategory.IMPROVEMENT ->
+                Triple(
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    MaterialTheme.colorScheme.onSecondaryContainer,
+                    R.string.massbim_changelog_cat_improvement,
+                )
+            ChangelogCategory.FIX ->
+                Triple(
+                    MaterialTheme.colorScheme.tertiaryContainer,
+                    MaterialTheme.colorScheme.onTertiaryContainer,
+                    R.string.massbim_changelog_cat_fix,
+                )
+        }
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraSmall,

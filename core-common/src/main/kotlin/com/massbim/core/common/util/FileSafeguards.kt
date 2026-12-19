@@ -9,7 +9,6 @@ import java.io.FileOutputStream
  * dibaca dan dikembalikan secara eksplisit (patuh Unused Return Value Checker Kotlin 2.5.0).
  */
 public object FileSafeguards {
-
     private const val COPY_BUFFER_SIZE: Int = 64 * 1024
 
     public fun ensureDirectoryExists(directory: File): Boolean {
@@ -39,7 +38,10 @@ public object FileSafeguards {
         return target.delete()
     }
 
-    public fun safeRename(source: File, destination: File): Boolean {
+    public fun safeRename(
+        source: File,
+        destination: File,
+    ): Boolean {
         if (!source.exists()) {
             return false
         }
@@ -65,7 +67,10 @@ public object FileSafeguards {
         return target.delete()
     }
 
-    public fun safeMoveFileOrDirectory(source: File, destination: File): Boolean {
+    public fun safeMoveFileOrDirectory(
+        source: File,
+        destination: File,
+    ): Boolean {
         if (!source.exists()) return false
         val parent = destination.parentFile
         if (parent != null && !ensureDirectoryExists(parent)) {
@@ -84,47 +89,58 @@ public object FileSafeguards {
         }
     }
 
-    public fun safeCopyAndVerify(source: File, destination: File): Boolean {
+    public fun safeCopyAndVerify(
+        source: File,
+        destination: File,
+    ): Boolean {
         if (!source.isFile) return false
         val parent = destination.parentFile
         if (parent != null && !ensureDirectoryExists(parent)) {
             return false
         }
         val expectedLength = source.length()
-        val copyOk = runCatching {
-            val buffer = ByteArray(COPY_BUFFER_SIZE)
-            FileInputStream(source).use { input ->
-                FileOutputStream(destination, false).use { output ->
-                    var bytesRead = input.read(buffer)
-                    while (bytesRead >= 0) {
-                        if (bytesRead > 0) {
-                            output.write(buffer, 0, bytesRead)
+        val copyOk =
+            runCatching {
+                val buffer = ByteArray(COPY_BUFFER_SIZE)
+                FileInputStream(source).use { input ->
+                    FileOutputStream(destination, false).use { output ->
+                        var bytesRead = input.read(buffer)
+                        while (bytesRead >= 0) {
+                            if (bytesRead > 0) {
+                                output.write(buffer, 0, bytesRead)
+                            }
+                            bytesRead = input.read(buffer)
                         }
-                        bytesRead = input.read(buffer)
+                        output.fd.sync()
                     }
-                    output.fd.sync()
                 }
-            }
-            destination.isFile && destination.length() == expectedLength
-        }.getOrDefault(false)
+                destination.isFile && destination.length() == expectedLength
+            }.getOrDefault(false)
 
         if (!copyOk) {
-            val _ = safeDelete(destination)
+            safeDelete(destination).discard()
         }
         return copyOk
     }
 
-    public fun sanitizeFileName(rawName: String, fallback: String = "file"): String {
-        val baseName = rawName
-            .replace('\\', '/')
-            .substringAfterLast('/')
-            .replace(Regex("[\\u0000-\\u001F<>:\"|?*]"), "_")
-            .trim()
-            .trim('.')
+    public fun sanitizeFileName(
+        rawName: String,
+        fallback: String = "file",
+    ): String {
+        val baseName =
+            rawName
+                .replace('\\', '/')
+                .substringAfterLast('/')
+                .replace(Regex("[\\u0000-\\u001F<>:\"|?*]"), "_")
+                .trim()
+                .trim('.')
         return baseName.ifEmpty { fallback }
     }
 
-    public fun resolveInside(baseDir: File, relativeName: String): File? {
+    public fun resolveInside(
+        baseDir: File,
+        relativeName: String,
+    ): File? {
         if (relativeName.isBlank()) return null
         return runCatching {
             val canonicalBase = baseDir.canonicalFile
@@ -139,40 +155,49 @@ public object FileSafeguards {
         }.getOrNull()
     }
 
-    private fun moveFileCrossPartition(source: File, destination: File): Boolean {
+    private fun moveFileCrossPartition(
+        source: File,
+        destination: File,
+    ): Boolean {
         val copied = safeCopyAndVerify(source, destination)
         if (!copied) {
-            val _ = safeDelete(destination)
+            safeDelete(destination).discard()
             return false
         }
         val sourceDeleted = safeDelete(source)
         if (!sourceDeleted) {
-            val _ = safeDelete(destination)
+            safeDelete(destination).discard()
             return false
         }
         return true
     }
 
-    private fun moveDirectoryCrossPartition(source: File, destination: File): Boolean {
+    private fun moveDirectoryCrossPartition(
+        source: File,
+        destination: File,
+    ): Boolean {
         if (!ensureDirectoryExists(destination)) return false
         val children = source.listFiles() ?: return false
         for (child in children) {
             val childDest = File(destination, child.name)
-            val ok = if (child.isDirectory) {
-                moveDirectoryCrossPartition(child, childDest)
-            } else {
-                safeCopyAndVerify(child, childDest)
-            }
+            val ok =
+                if (child.isDirectory) {
+                    moveDirectoryCrossPartition(child, childDest)
+                } else {
+                    safeCopyAndVerify(child, childDest)
+                }
             if (!ok) {
-                val _ = safeDeleteRecursively(destination)
+                safeDeleteRecursively(destination).discard()
                 return false
             }
         }
         val removedSource = safeDeleteRecursively(source)
         if (!removedSource) {
-            val _ = safeDeleteRecursively(destination)
+            safeDeleteRecursively(destination).discard()
             return false
         }
         return true
     }
+
+    private fun Boolean.discard() = Unit
 }

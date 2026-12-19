@@ -53,9 +53,10 @@ public fun MassbimEmptyState(
 ) {
     val accessibility = LocalAccessibilityConfig.current
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -111,9 +112,10 @@ public fun MassbimErrorState(
 ) {
     val accessibility = LocalAccessibilityConfig.current
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -169,30 +171,34 @@ public fun MassbimShimmerBox(
 
     if (reduceMotion) {
         Box(
-            modifier = modifier
-                .clip(shape)
-                .background(baseColor),
+            modifier =
+                modifier
+                    .clip(shape)
+                    .background(baseColor),
         )
     } else {
         val transition = rememberInfiniteTransition(label = "massbim_shimmer")
         val offset by transition.animateFloat(
             initialValue = 0f,
             targetValue = 900f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = 1000, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
             label = "massbim_shimmer_offset",
         )
-        val brush = Brush.linearGradient(
-            colors = listOf(baseColor, highlightColor, baseColor),
-            start = Offset(offset - 300f, 0f),
-            end = Offset(offset, 420f),
-        )
+        val brush =
+            Brush.linearGradient(
+                colors = listOf(baseColor, highlightColor, baseColor),
+                start = Offset(offset - 300f, 0f),
+                end = Offset(offset, 420f),
+            )
         Box(
-            modifier = modifier
-                .clip(shape)
-                .background(brush),
+            modifier =
+                modifier
+                    .clip(shape)
+                    .background(brush),
         )
     }
 }

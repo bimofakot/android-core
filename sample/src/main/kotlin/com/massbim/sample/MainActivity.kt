@@ -41,7 +41,6 @@ import com.massbim.core.ui.theme.MassbimTheme
 import java.io.File
 
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -62,22 +61,25 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun verifyCoreNetworkSmoke(context: Context) {
-        val repo = BugReportRepository(
-            context = context,
-            config = BugReportConfig(appName = "AndroidCoreSample"),
-        )
+        val repo =
+            BugReportRepository(
+                context = context,
+                config = BugReportConfig(appName = "AndroidCoreSample"),
+            )
         val hasUpdate = SemVerComparator.isNewerVersion("v0.2.0", "0.1.0")
-        val hashMatch = Sha256SumsParser.parseExpectedHash(
-            sumsContent = "${"a".repeat(64)}  Sample-v0.2.0.apk",
-            targetFileName = "Sample-v0.2.0.apk",
-        )
-        val updateConfig = GitHubUpdateConfig(
-            owner = "bimofakot",
-            repo = "android-core",
-            apkNamePrefix = "Sample-v",
-            userAgentAppName = "AndroidCoreSample",
-            currentVersionName = BuildConfig.VERSION_NAME,
-        )
+        val hashMatch =
+            Sha256SumsParser.parseExpectedHash(
+                sumsContent = "${"a".repeat(64)}  Sample-v0.2.0.apk",
+                targetFileName = "Sample-v0.2.0.apk",
+            )
+        val updateConfig =
+            GitHubUpdateConfig(
+                owner = "bimofakot",
+                repo = "android-core",
+                apkNamePrefix = "Sample-v",
+                userAgentAppName = "AndroidCoreSample",
+                currentVersionName = BuildConfig.VERSION_NAME,
+            )
         if (
             repo.hashCode() == 0 &&
             hasUpdate &&
@@ -110,11 +112,12 @@ private fun SampleScreen(cacheDir: File) {
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -133,9 +136,10 @@ private fun SampleScreen(cacheDir: File) {
                 onClick = {
                     throw RuntimeException("Simulasi crash dari Android Core Sample")
                 },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                ),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                    ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Simulasi Crash Nyata")
@@ -147,9 +151,10 @@ private fun SampleScreen(cacheDir: File) {
                         cacheDir = cacheDir,
                         appName = "AndroidCoreSample",
                         threadName = Thread.currentThread().name,
-                        throwable = IllegalStateException(
-                            "Tes path sensitif: /data/user/0/com.massbim.sample/files/rahasia.pdf",
-                        ),
+                        throwable =
+                            IllegalStateException(
+                                "Tes path sensitif: /data/user/0/com.massbim.sample/files/rahasia.pdf",
+                            ),
                         versionName = BuildConfig.VERSION_NAME,
                         versionCode = BuildConfig.VERSION_CODE,
                     )

@@ -5,7 +5,6 @@ import org.junit.Test
 import java.util.Locale
 
 class LocaleFormattersTest {
-
     @Test
     fun `formatPercentageDisplay memformat angka dengan locale default dan kustom`() {
         assertEquals("50,0%", LocaleFormatters.formatPercentageDisplay(0.5f))

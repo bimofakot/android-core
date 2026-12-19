@@ -27,12 +27,13 @@ public data class SemVer(
             val right = otherParts.getOrNull(i) ?: return 1
             val leftNum = left.toIntOrNull()
             val rightNum = right.toIntOrNull()
-            val cmp = when {
-                leftNum != null && rightNum != null -> leftNum.compareTo(rightNum)
-                leftNum != null -> -1
-                rightNum != null -> 1
-                else -> left.compareTo(right)
-            }
+            val cmp =
+                when {
+                    leftNum != null && rightNum != null -> leftNum.compareTo(rightNum)
+                    leftNum != null -> -1
+                    rightNum != null -> 1
+                    else -> left.compareTo(right)
+                }
             if (cmp != 0) return cmp
         }
         return 0
@@ -44,17 +45,15 @@ public data class SemVer(
  * Menjamin 0.10.0 > 0.9.0, 1.0.0 > 1.0.0-beta.1, serta mengabaikan prefix 'v'.
  */
 public object SemVerComparator {
-
     private val SEMVER_REGEX = Regex("^(\\d+)\\.(\\d+)(?:\\.(\\d+))?(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$")
 
-    public fun normalizeVersionTag(rawVersion: String): String {
-        return rawVersion
+    public fun normalizeVersionTag(rawVersion: String): String =
+        rawVersion
             .trim()
             .removePrefix("v")
             .removePrefix("V")
             .trim()
             .lowercase(Locale.ROOT)
-    }
 
     public fun parse(rawVersion: String): SemVer? {
         val cleaned = normalizeVersionTag(rawVersion)
@@ -67,7 +66,10 @@ public object SemVerComparator {
         return SemVer(major = major, minor = minor, patch = patch, preRelease = preRelease)
     }
 
-    public fun compare(leftVersion: String, rightVersion: String): Int {
+    public fun compare(
+        leftVersion: String,
+        rightVersion: String,
+    ): Int {
         val left = parse(leftVersion)
         val right = parse(rightVersion)
         if (left != null && right != null) {
@@ -76,7 +78,10 @@ public object SemVerComparator {
         return normalizeVersionTag(leftVersion).compareTo(normalizeVersionTag(rightVersion))
     }
 
-    public fun isNewerVersion(candidateVersion: String, currentVersion: String): Boolean {
+    public fun isNewerVersion(
+        candidateVersion: String,
+        currentVersion: String,
+    ): Boolean {
         val candidate = parse(candidateVersion) ?: return false
         val current = parse(currentVersion) ?: return false
         return candidate > current

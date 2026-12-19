@@ -32,10 +32,11 @@ public data class AccessibilityConfig(
 ) {
     public companion object {
         public val Standard: AccessibilityConfig = AccessibilityConfig()
-        public val Comfortable: AccessibilityConfig = AccessibilityConfig(
-            minTouchTarget = 56.dp,
-            highLegibility = true,
-        )
+        public val Comfortable: AccessibilityConfig =
+            AccessibilityConfig(
+                minTouchTarget = 56.dp,
+                highLegibility = true,
+            )
     }
 }
 
@@ -52,11 +53,12 @@ public fun rememberSystemReduceMotion(): Boolean {
     DisposableEffect(context) {
         val resolver = context.contentResolver
         val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                reduceMotion = readAnimatorScaleZero(context)
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    reduceMotion = readAnimatorScaleZero(context)
+                }
             }
-        }
         resolver.registerContentObserver(uri, false, observer)
         onDispose {
             resolver.unregisterContentObserver(observer)
@@ -66,22 +68,28 @@ public fun rememberSystemReduceMotion(): Boolean {
 }
 
 private fun readAnimatorScaleZero(context: Context): Boolean {
-    val scale = runCatching {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        )
-    }.getOrDefault(1f)
+    val scale =
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }.getOrDefault(1f)
     return scale == 0f
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 public object SnapMotionScheme : MotionScheme {
     override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = snap()
+
     override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = snap()
+
     override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = snap()
+
     override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = snap()
+
     override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = snap()
+
     override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = snap()
 }

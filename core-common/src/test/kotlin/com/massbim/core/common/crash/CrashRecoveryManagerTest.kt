@@ -10,25 +10,26 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class CrashRecoveryManagerTest {
-
     @get:Rule
     val tempFolder: TemporaryFolder = TemporaryFolder()
 
     @Test
     fun formatCrashPayload_includesAppMetadataAndSanitizesAppPath() {
-        val error = IllegalStateException(
-            "Failed reading /data/user/0/com.massbim.sample/files/secret.pdf",
-            IllegalArgumentException("Bad input"),
-        )
+        val error =
+            IllegalStateException(
+                "Failed reading /data/user/0/com.massbim.sample/files/secret.pdf",
+                IllegalArgumentException("Bad input"),
+            )
 
-        val payload = CrashRecoveryManager.formatCrashPayload(
-            appName = "MassbimSample",
-            threadName = "main",
-            throwable = error,
-            versionName = "1.0.0",
-            versionCode = 100,
-            timestampMillis = 1_700_000_000_000L,
-        )
+        val payload =
+            CrashRecoveryManager.formatCrashPayload(
+                appName = "MassbimSample",
+                threadName = "main",
+                throwable = error,
+                versionName = "1.0.0",
+                versionCode = 100,
+                timestampMillis = 1_700_000_000_000L,
+            )
 
         assertTrue(payload.startsWith("MassbimSample Crash Report"))
         assertTrue(payload.contains("App: 1.0.0 (100)"))

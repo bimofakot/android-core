@@ -9,13 +9,13 @@ import java.io.File
 import java.nio.file.Files
 
 class BugReportRepositoryTest {
-
-    private val testConfig = BugReportConfig(
-        appName = "MassTest",
-        endpointUrl = "https://report.massbim.my.id",
-        supportEmail = "bimo@massbim.my.id",
-        clientHeaderValue = "massbim-android",
-    )
+    private val testConfig =
+        BugReportConfig(
+            appName = "MassTest",
+            endpointUrl = "https://report.massbim.my.id",
+            supportEmail = "bimo@massbim.my.id",
+            clientHeaderValue = "massbim-android",
+        )
 
     @Test
     fun `countWords menghitung kata dengan benar dan mengabaikan spasi berlebih`() {
@@ -36,51 +36,56 @@ class BugReportRepositoryTest {
 
     @Test
     fun `validateReportInput menolak pesan kurang dari 10 kata`() {
-        val result = BugReportRepository.validateReportInput(
-            message = "Aplikasi error saat dibuka",
-            replyEmail = "",
-            attachmentCount = 0,
-        )
+        val result =
+            BugReportRepository.validateReportInput(
+                message = "Aplikasi error saat dibuka",
+                replyEmail = "",
+                attachmentCount = 0,
+            )
         assertTrue(result is BugReportValidationResult.Invalid)
     }
 
     @Test
     fun `validateReportInput menolak format email tidak valid`() {
-        val result = BugReportRepository.validateReportInput(
-            message = "Aplikasi tertutup sendiri ketika saya membuka halaman pengaturan utama hari ini",
-            replyEmail = "bukan-email",
-            attachmentCount = 0,
-        )
+        val result =
+            BugReportRepository.validateReportInput(
+                message = "Aplikasi tertutup sendiri ketika saya membuka halaman pengaturan utama hari ini",
+                replyEmail = "bukan-email",
+                attachmentCount = 0,
+            )
         assertTrue(result is BugReportValidationResult.Invalid)
     }
 
     @Test
     fun `validateReportInput menolak lebih dari 3 lampiran`() {
-        val result = BugReportRepository.validateReportInput(
-            message = "Aplikasi tertutup sendiri ketika saya membuka halaman pengaturan utama hari ini",
-            replyEmail = "user@example.com",
-            attachmentCount = 4,
-        )
+        val result =
+            BugReportRepository.validateReportInput(
+                message = "Aplikasi tertutup sendiri ketika saya membuka halaman pengaturan utama hari ini",
+                replyEmail = "user@example.com",
+                attachmentCount = 4,
+            )
         assertTrue(result is BugReportValidationResult.Invalid)
     }
 
     @Test
     fun `validateReportInput menerima input yang lengkap dan valid`() {
-        val result = BugReportRepository.validateReportInput(
-            message = "Aplikasi tertutup sendiri ketika saya membuka halaman pengaturan utama hari ini",
-            replyEmail = "user@example.com",
-            attachmentCount = 2,
-        )
+        val result =
+            BugReportRepository.validateReportInput(
+                message = "Aplikasi tertutup sendiri ketika saya membuka halaman pengaturan utama hari ini",
+                replyEmail = "user@example.com",
+                attachmentCount = 2,
+            )
         assertEquals(BugReportValidationResult.Valid, result)
     }
 
     @Test
     fun `buildRequestHeaders menghasilkan header universal X-Massbim`() {
-        val headers = BugReportRepository.buildRequestHeaders(
-            config = testConfig,
-            versionName = "1.2.3",
-            versionCode = 123,
-        )
+        val headers =
+            BugReportRepository.buildRequestHeaders(
+                config = testConfig,
+                versionName = "1.2.3",
+                versionCode = 123,
+            )
         assertEquals("massbim-android", headers["X-Massbim-Client"])
         assertEquals("MassTest", headers["X-Massbim-App"])
         assertEquals("1.2.3", headers["X-Massbim-Version"])
@@ -88,31 +93,34 @@ class BugReportRepositoryTest {
     }
 
     @Test
-    fun `submitReport gagal tanpa memanggil transport jika validasi tidak lolos`() = runBlocking {
-        var transportCalled = false
-        val tempDir: File = Files.createTempDirectory("bug-report-test").toFile()
-        try {
-            val repo = BugReportRepository(
-                cacheDir = tempDir,
-                config = testConfig,
-                transport = { _, _, _ ->
-                    transportCalled = true
-                    200 to "{}"
-                },
-            )
-            val outcome = repo.submitReport(
-                BugReportSubmissionRequest(
-                    categoryLabel = "Umum",
-                    message = "Terlalu pendek",
-                    versionName = "1.0.0",
-                    versionCode = 1,
-                ),
-            )
-            assertFalse(transportCalled)
-            assertTrue(outcome is BugReportSubmitOutcome.Failed)
-            assertFalse((outcome as BugReportSubmitOutcome.Failed).recommendEmailFallback)
-        } finally {
-            tempDir.deleteRecursively()
+    fun `submitReport gagal tanpa memanggil transport jika validasi tidak lolos`() =
+        runBlocking {
+            var transportCalled = false
+            val tempDir: File = Files.createTempDirectory("bug-report-test").toFile()
+            try {
+                val repo =
+                    BugReportRepository(
+                        cacheDir = tempDir,
+                        config = testConfig,
+                        transport = { _, _, _ ->
+                            transportCalled = true
+                            200 to "{}"
+                        },
+                    )
+                val outcome =
+                    repo.submitReport(
+                        BugReportSubmissionRequest(
+                            categoryLabel = "Umum",
+                            message = "Terlalu pendek",
+                            versionName = "1.0.0",
+                            versionCode = 1,
+                        ),
+                    )
+                assertFalse(transportCalled)
+                assertTrue(outcome is BugReportSubmitOutcome.Failed)
+                assertFalse((outcome as BugReportSubmitOutcome.Failed).recommendEmailFallback)
+            } finally {
+                tempDir.deleteRecursively()
+            }
         }
-    }
 }

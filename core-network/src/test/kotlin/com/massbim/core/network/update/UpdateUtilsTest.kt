@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateUtilsTest {
-
     @Test
     fun `SemVerComparator membandingkan angka versi secara numerik`() {
         assertTrue(SemVerComparator.isNewerVersion("v0.10.0", "v0.9.0"))
@@ -28,11 +27,12 @@ class UpdateUtilsTest {
     fun `Sha256SumsParser menemukan hash yang cocok dan mengabaikan komentar`() {
         val validHash = "a".repeat(64)
         val otherHash = "b".repeat(64)
-        val sums = """
+        val sums =
+            """
             # Checksum resmi
             $otherHash  MassPrint-v1.0.0.apk
             $validHash *./release/MassVoid-v0.5.0.apk
-        """.trimIndent()
+            """.trimIndent()
 
         assertEquals(validHash, Sha256SumsParser.parseExpectedHash(sums, "massvoid-v0.5.0.apk"))
         assertEquals(otherHash, Sha256SumsParser.parseExpectedHash(sums, "MassPrint-v1.0.0.apk"))
@@ -41,13 +41,14 @@ class UpdateUtilsTest {
 
     @Test
     fun `GitHubUpdateConfig membentuk URL dan User-Agent dengan benar`() {
-        val config = GitHubUpdateConfig(
-            owner = "bimofakot",
-            repo = "mass-void",
-            apkNamePrefix = "MassVoid-v",
-            userAgentAppName = "MassVoid",
-            currentVersionName = "0.5.0",
-        )
+        val config =
+            GitHubUpdateConfig(
+                owner = "bimofakot",
+                repo = "mass-void",
+                apkNamePrefix = "MassVoid-v",
+                userAgentAppName = "MassVoid",
+                currentVersionName = "0.5.0",
+            )
         assertEquals(
             "https://api.github.com/repos/bimofakot/mass-void/releases/latest",
             config.latestReleaseUrl,

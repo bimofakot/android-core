@@ -61,11 +61,17 @@ public data class BugReportSubmissionRequest(
 
 public sealed interface BugReportValidationResult {
     public data object Valid : BugReportValidationResult
-    public data class Invalid(val message: String) : BugReportValidationResult
+
+    public data class Invalid(
+        val message: String,
+    ) : BugReportValidationResult
 }
 
 public sealed interface BugReportSubmitOutcome {
-    public data class Sent(val serverMessage: String) : BugReportSubmitOutcome
+    public data class Sent(
+        val serverMessage: String,
+    ) : BugReportSubmitOutcome
+
     public data class Failed(
         val message: String,
         val recommendEmailFallback: Boolean,
@@ -99,19 +105,20 @@ public object CloudflareWorkerBugReportTransport : BugReportTransport {
         require(payloadBytes.size <= MAX_PAYLOAD_BYTES) {
             "Ukuran laporan melebihi batas maksimal 2 MB."
         }
-        val conn = (parsed.openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            instanceFollowRedirects = false
-            doOutput = true
-            doInput = true
-            useCaches = false
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-            setRequestProperty("Accept", "application/json")
-            headers.forEach { (k, v) -> setRequestProperty(k, v) }
-            setFixedLengthStreamingMode(payloadBytes.size)
-        }
+        val conn =
+            (parsed.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                instanceFollowRedirects = false
+                doOutput = true
+                doInput = true
+                useCaches = false
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                setRequestProperty("Accept", "application/json")
+                headers.forEach { (k, v) -> setRequestProperty(k, v) }
+                setFixedLengthStreamingMode(payloadBytes.size)
+            }
         return try {
             conn.outputStream.use { out ->
                 out.write(payloadBytes)
@@ -146,74 +153,79 @@ public class BugReportRepository(
         context: Context,
         uri: Uri,
         displayNameHint: String = "lampiran.jpg",
-    ): CompressedBugAttachment? = withContext(Dispatchers.IO) {
-        try {
-            if (!uploadTempDir.exists()) uploadTempDir.mkdirs()
-
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                BitmapFactory.decodeStream(input, null, bounds)
-            }
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-
-            var sampleSize = 1
-            while ((bounds.outWidth / sampleSize) > MAX_DIMENSION_PX * 2 ||
-                (bounds.outHeight / sampleSize) > MAX_DIMENSION_PX * 2
-            ) {
-                sampleSize *= 2
-            }
-
-            val decodeOpts = BitmapFactory.Options().apply {
-                inSampleSize = sampleSize
-                inPreferredConfig = Bitmap.Config.RGB_565
-            }
-            val decoded = context.contentResolver.openInputStream(uri)?.use { input ->
-                BitmapFactory.decodeStream(input, null, decodeOpts)
-            } ?: return@withContext null
-
-            val exifRotationDeg = try {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    val exif = ExifInterface(input)
-                    when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                        else -> 0f
-                    }
-                } ?: 0f
-            } catch (_: Throwable) {
-                0f
-            }
-
-            val workingBitmap = scaleAndOrientBitmap(decoded, exifRotationDeg)
-            if (workingBitmap !== decoded && !decoded.isRecycled) {
-                decoded.recycle()
-            }
-
+    ): CompressedBugAttachment? =
+        withContext(Dispatchers.IO) {
             try {
-                val compressedBytes = compressToMaxBytes(workingBitmap, MAX_IMAGE_BYTES)
-                val outFile = File(uploadTempDir, "bug_${UUID.randomUUID().toString().take(8)}.jpg")
-                FileOutputStream(outFile).use { fos ->
-                    fos.write(compressedBytes)
-                    fos.flush()
+                if (!uploadTempDir.exists()) uploadTempDir.mkdirs()
+
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    BitmapFactory.decodeStream(input, null, bounds)
                 }
-                CompressedBugAttachment(
-                    id = outFile.name,
-                    file = outFile,
-                    displayName = displayNameHint.ifBlank { outFile.name }.let {
-                        if (it.endsWith(".jpg", true) || it.endsWith(".jpeg", true)) it else "$it.jpg"
-                    },
-                    sizeBytes = outFile.length(),
-                    widthPx = workingBitmap.width,
-                    heightPx = workingBitmap.height,
-                )
-            } finally {
-                if (!workingBitmap.isRecycled) workingBitmap.recycle()
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+
+                var sampleSize = 1
+                while ((bounds.outWidth / sampleSize) > MAX_DIMENSION_PX * 2 ||
+                    (bounds.outHeight / sampleSize) > MAX_DIMENSION_PX * 2
+                ) {
+                    sampleSize *= 2
+                }
+
+                val decodeOpts =
+                    BitmapFactory.Options().apply {
+                        inSampleSize = sampleSize
+                        inPreferredConfig = Bitmap.Config.RGB_565
+                    }
+                val decoded =
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        BitmapFactory.decodeStream(input, null, decodeOpts)
+                    } ?: return@withContext null
+
+                val exifRotationDeg =
+                    try {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val exif = ExifInterface(input)
+                            when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                                else -> 0f
+                            }
+                        } ?: 0f
+                    } catch (_: Throwable) {
+                        0f
+                    }
+
+                val workingBitmap = scaleAndOrientBitmap(decoded, exifRotationDeg)
+                if (workingBitmap !== decoded && !decoded.isRecycled) {
+                    decoded.recycle()
+                }
+
+                try {
+                    val compressedBytes = compressToMaxBytes(workingBitmap, MAX_IMAGE_BYTES)
+                    val outFile = File(uploadTempDir, "bug_${UUID.randomUUID().toString().take(8)}.jpg")
+                    FileOutputStream(outFile).use { fos ->
+                        fos.write(compressedBytes)
+                        fos.flush()
+                    }
+                    CompressedBugAttachment(
+                        id = outFile.name,
+                        file = outFile,
+                        displayName =
+                            displayNameHint.ifBlank { outFile.name }.let {
+                                if (it.endsWith(".jpg", true) || it.endsWith(".jpeg", true)) it else "$it.jpg"
+                            },
+                        sizeBytes = outFile.length(),
+                        widthPx = workingBitmap.width,
+                        heightPx = workingBitmap.height,
+                    )
+                } finally {
+                    if (!workingBitmap.isRecycled) workingBitmap.recycle()
+                }
+            } catch (_: Throwable) {
+                null
             }
-        } catch (_: Throwable) {
-            null
         }
-    }
 
     public fun cleanupAttachments(attachments: List<CompressedBugAttachment>) {
         attachments.forEach { att ->
@@ -237,11 +249,12 @@ public class BugReportRepository(
 
     public suspend fun submitReport(request: BugReportSubmissionRequest): BugReportSubmitOutcome =
         withContext(Dispatchers.IO) {
-            val validation = validateReportInput(
-                message = request.message,
-                replyEmail = request.replyEmail,
-                attachmentCount = request.attachments.size,
-            )
+            val validation =
+                validateReportInput(
+                    message = request.message,
+                    replyEmail = request.replyEmail,
+                    attachmentCount = request.attachments.size,
+                )
             if (validation is BugReportValidationResult.Invalid) {
                 return@withContext BugReportSubmitOutcome.Failed(
                     message = validation.message,
@@ -249,36 +262,47 @@ public class BugReportRepository(
                 )
             }
 
-            val headers = buildRequestHeaders(
-                config = config,
-                versionName = request.versionName,
-                versionCode = request.versionCode,
-            )
+            val headers =
+                buildRequestHeaders(
+                    config = config,
+                    versionName = request.versionName,
+                    versionCode = request.versionCode,
+                )
 
             val jsonBody = buildJsonPayload(config = config, request = request)
 
             return@withContext try {
-                val (code, body) = transport.submitJson(
-                    endpointUrl = config.endpointUrl,
-                    headers = headers,
-                    jsonBody = jsonBody,
-                )
+                val (code, body) =
+                    transport.submitJson(
+                        endpointUrl = config.endpointUrl,
+                        headers = headers,
+                        jsonBody = jsonBody,
+                    )
                 when (code) {
-                    in 200..299 -> BugReportSubmitOutcome.Sent(
-                        serverMessage = "Laporan berhasil dikirim ke tim ${config.appName}. Terima kasih atas masukan Anda!",
-                    )
-                    429 -> BugReportSubmitOutcome.Failed(
-                        message = "Terlalu banyak pengiriman beruntun. Mohon tunggu sebentar sebelum mengirim ulang.",
-                        recommendEmailFallback = true,
-                    )
-                    else -> BugReportSubmitOutcome.Failed(
-                        message = "Server pelaporan merespons HTTP $code${if (body.isNotBlank()) " ($body)" else ""}. Anda dapat mengirim lewat aplikasi email.",
-                        recommendEmailFallback = true,
-                    )
+                    in 200..299 ->
+                        BugReportSubmitOutcome.Sent(
+                            serverMessage = "Laporan berhasil dikirim ke tim ${config.appName}. Terima kasih atas masukan Anda!",
+                        )
+                    429 ->
+                        BugReportSubmitOutcome.Failed(
+                            message = "Terlalu banyak pengiriman beruntun. Mohon tunggu sebentar sebelum mengirim ulang.",
+                            recommendEmailFallback = true,
+                        )
+                    else ->
+                        BugReportSubmitOutcome.Failed(
+                            message =
+                                "Server pelaporan merespons HTTP $code" +
+                                    "${if (body.isNotBlank()) " ($body)" else ""}. " +
+                                    "Anda dapat mengirim lewat aplikasi email.",
+                            recommendEmailFallback = true,
+                        )
                 }
             } catch (e: IOException) {
                 BugReportSubmitOutcome.Failed(
-                    message = "Koneksi ke server pelaporan sedang tidak tersedia (${e.message ?: "offline"}). Gunakan kirim via email agar laporan tetap tersampaikan.",
+                    message =
+                        "Koneksi ke server pelaporan sedang tidak tersedia " +
+                            "(${e.message ?: "offline"}). Gunakan kirim via email " +
+                            "agar laporan tetap tersampaikan.",
                     recommendEmailFallback = true,
                 )
             } catch (e: SecurityException) {
@@ -304,11 +328,11 @@ public class BugReportRepository(
 
         private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
-        public fun countWords(text: String): Int {
-            return text.trim()
+        public fun countWords(text: String): Int =
+            text
+                .trim()
                 .split(Regex("\\s+"))
                 .count { it.isNotBlank() }
-        }
 
         public fun calculateRemainingCooldownSec(
             lastSentAtMillis: Long,
@@ -350,12 +374,13 @@ public class BugReportRepository(
             config: BugReportConfig,
             versionName: String,
             versionCode: Int,
-        ): Map<String, String> = mapOf(
-            "X-Massbim-Client" to config.clientHeaderValue,
-            "X-Massbim-App" to config.appName,
-            "X-Massbim-Version" to versionName,
-            "X-Massbim-Version-Code" to versionCode.toString(),
-        )
+        ): Map<String, String> =
+            mapOf(
+                "X-Massbim-Client" to config.clientHeaderValue,
+                "X-Massbim-App" to config.appName,
+                "X-Massbim-Version" to versionName,
+                "X-Massbim-Version-Code" to versionCode.toString(),
+            )
 
         public fun buildJsonPayload(
             config: BugReportConfig,
@@ -366,35 +391,37 @@ public class BugReportRepository(
                 if (att.file.exists() && att.file.length() in 1..MAX_IMAGE_BYTES.toLong()) {
                     val bytes = att.file.readBytes()
                     val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-                    val obj = JSONObject().apply {
-                        put("base64", base64)
-                    }
+                    val obj =
+                        JSONObject().apply {
+                            put("base64", base64)
+                        }
                     attachmentsArray.put(obj)
                 }
             }
 
-            return JSONObject().apply {
-                put("appName", config.appName.take(40))
-                put("appVersion", request.versionName.trim())
-                put("versionCode", request.versionCode)
-                put("category", request.categoryLabel.ifBlank { "Kendala Umum" }.take(60))
-                put("message", request.message.trim().take(4000))
-                put("replyEmail", request.replyEmail.trim().take(120))
-                put(
-                    "deviceInfo",
-                    if (request.includeDiagnostics) {
-                        request.diagnosticsSummary.trim().take(2000)
-                    } else {
-                        "Tidak disertakan"
-                    },
-                )
-                if (request.includeCrashLog && !request.crashLogText.isNullOrBlank()) {
-                    put("crashLog", request.crashLogText.trim().take(8000))
-                }
-                if (attachmentsArray.length() > 0) {
-                    put("attachments", attachmentsArray)
-                }
-            }.toString()
+            return JSONObject()
+                .apply {
+                    put("appName", config.appName.take(40))
+                    put("appVersion", request.versionName.trim())
+                    put("versionCode", request.versionCode)
+                    put("category", request.categoryLabel.ifBlank { "Kendala Umum" }.take(60))
+                    put("message", request.message.trim().take(4000))
+                    put("replyEmail", request.replyEmail.trim().take(120))
+                    put(
+                        "deviceInfo",
+                        if (request.includeDiagnostics) {
+                            request.diagnosticsSummary.trim().take(2000)
+                        } else {
+                            "Tidak disertakan"
+                        },
+                    )
+                    if (request.includeCrashLog && !request.crashLogText.isNullOrBlank()) {
+                        put("crashLog", request.crashLogText.trim().take(8000))
+                    }
+                    if (attachmentsArray.length() > 0) {
+                        put("attachments", attachmentsArray)
+                    }
+                }.toString()
         }
 
         public fun buildFallbackEmailIntent(
@@ -403,26 +430,28 @@ public class BugReportRepository(
             request: BugReportSubmissionRequest,
         ): Intent {
             val subject = "[${config.appName} v${request.versionName}] Laporan: ${request.categoryLabel.ifBlank { "Masalah" }}"
-            val body = buildString {
-                appendLine(request.message.trim())
-                if (request.replyEmail.isNotBlank()) {
-                    appendLine()
-                    appendLine("Email Balasan: ${request.replyEmail.trim()}")
+            val body =
+                buildString {
+                    appendLine(request.message.trim())
+                    if (request.replyEmail.isNotBlank()) {
+                        appendLine()
+                        appendLine("Email Balasan: ${request.replyEmail.trim()}")
+                    }
+                    if (request.includeDiagnostics && request.diagnosticsSummary.isNotBlank()) {
+                        appendLine()
+                        appendLine(request.diagnosticsSummary)
+                    }
+                    if (request.includeCrashLog && !request.crashLogText.isNullOrBlank()) {
+                        appendLine()
+                        appendLine("=== Log Crash Terakhir ===")
+                        appendLine(request.crashLogText.take(2500))
+                    }
                 }
-                if (request.includeDiagnostics && request.diagnosticsSummary.isNotBlank()) {
-                    appendLine()
-                    appendLine(request.diagnosticsSummary)
-                }
-                if (request.includeCrashLog && !request.crashLogText.isNullOrBlank()) {
-                    appendLine()
-                    appendLine("=== Log Crash Terakhir ===")
-                    appendLine(request.crashLogText.take(2500))
-                }
-            }
 
             val attachmentUris = ArrayList<Uri>()
-            val authority = config.fileProviderAuthority?.takeIf { it.isNotBlank() }
-                ?: "${context.packageName}.fileprovider"
+            val authority =
+                config.fileProviderAuthority?.takeIf { it.isNotBlank() }
+                    ?: "${context.packageName}.fileprovider"
             request.attachments.take(MAX_IMAGES).forEach { att ->
                 if (att.file.exists()) {
                     try {
@@ -452,14 +481,18 @@ public class BugReportRepository(
             }
         }
 
-        private fun scaleAndOrientBitmap(source: Bitmap, rotationDeg: Float): Bitmap {
+        private fun scaleAndOrientBitmap(
+            source: Bitmap,
+            rotationDeg: Float,
+        ): Bitmap {
             val matrix = Matrix()
             val maxEdge = max(source.width, source.height)
-            val scale = if (maxEdge > MAX_DIMENSION_PX) {
-                MAX_DIMENSION_PX.toFloat() / maxEdge.toFloat()
-            } else {
-                1f
-            }
+            val scale =
+                if (maxEdge > MAX_DIMENSION_PX) {
+                    MAX_DIMENSION_PX.toFloat() / maxEdge.toFloat()
+                } else {
+                    1f
+                }
             if (scale < 1f) {
                 matrix.postScale(scale, scale)
             }
@@ -473,7 +506,10 @@ public class BugReportRepository(
             }
         }
 
-        private fun compressToMaxBytes(bitmap: Bitmap, maxBytes: Int): ByteArray {
+        private fun compressToMaxBytes(
+            bitmap: Bitmap,
+            maxBytes: Int,
+        ): ByteArray {
             var working = bitmap
             var quality = 88
             val baos = ByteArrayOutputStream()

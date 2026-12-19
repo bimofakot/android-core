@@ -118,12 +118,13 @@ public fun UpdateAvailableSheet(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Header
@@ -251,9 +252,10 @@ public fun UpdateAvailableSheet(
                                 style = MaterialTheme.typography.labelLarge,
                             )
                             Text(
-                                text = state.changelog.ifBlank {
-                                    stringResource(R.string.massbim_update_changelog_fallback)
-                                },
+                                text =
+                                    state.changelog.ifBlank {
+                                        stringResource(R.string.massbim_update_changelog_fallback)
+                                    },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -278,9 +280,10 @@ public fun UpdateAvailableSheet(
 
                     Button(
                         onClick = onDownloadClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = accessibility.minTouchTarget),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = accessibility.minTouchTarget),
                     ) {
                         Icon(Icons.Outlined.Download, contentDescription = null)
                         Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
@@ -310,11 +313,12 @@ public fun UpdateAvailableSheet(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Text(
-                                text = if (!state.progressLabel.isNullOrBlank()) {
-                                    "$percent% • ${state.progressLabel}"
-                                } else {
-                                    "$percent%"
-                                },
+                                text =
+                                    if (!state.progressLabel.isNullOrBlank()) {
+                                        "$percent% • ${state.progressLabel}"
+                                    } else {
+                                        "$percent%"
+                                    },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -322,9 +326,10 @@ public fun UpdateAvailableSheet(
                     }
                     OutlinedButton(
                         onClick = onCancelDownloadClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = accessibility.minTouchTarget),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = accessibility.minTouchTarget),
                     ) {
                         Text(text = stringResource(R.string.massbim_action_cancel))
                     }
@@ -383,9 +388,10 @@ public fun UpdateAvailableSheet(
                     }
                     Button(
                         onClick = onOpenPermissionSettingsClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = accessibility.minTouchTarget),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = accessibility.minTouchTarget),
                     ) {
                         Icon(Icons.Outlined.InstallMobile, contentDescription = null)
                         Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
@@ -418,9 +424,10 @@ public fun UpdateAvailableSheet(
                     }
                     Button(
                         onClick = onInstallClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = accessibility.minTouchTarget),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = accessibility.minTouchTarget),
                     ) {
                         Text(text = stringResource(R.string.massbim_update_install_now))
                     }
@@ -463,18 +470,20 @@ public fun UpdateAvailableSheet(
                     ) {
                         Button(
                             onClick = if (state.canRetryDownload) onDownloadClick else onRetryClick,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = accessibility.minTouchTarget),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .heightIn(min = accessibility.minTouchTarget),
                         ) {
                             Text(text = stringResource(R.string.massbim_action_retry))
                         }
                         if (onOpenReleasePageClick != null) {
                             OutlinedButton(
                                 onClick = onOpenReleasePageClick,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = accessibility.minTouchTarget),
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .heightIn(min = accessibility.minTouchTarget),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.OpenInBrowser,

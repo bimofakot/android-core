@@ -76,13 +76,14 @@ public object CrashRecoveryManager {
     public fun readPendingCrashReport(cacheDir: File): CrashRecoveryReport? {
         val file = getCrashFile(cacheDir)
         if (!file.exists() || file.length() <= 0L) return null
-        val text = runCatching {
-            file.inputStream().use { input ->
-                val buf = ByteArray(MAX_CRASH_BYTES)
-                val read = input.read(buf)
-                if (read <= 0) "" else String(buf, 0, read, Charsets.UTF_8)
-            }
-        }.getOrNull()?.trim() ?: return null
+        val text =
+            runCatching {
+                file.inputStream().use { input ->
+                    val buf = ByteArray(MAX_CRASH_BYTES)
+                    val read = input.read(buf)
+                    if (read <= 0) "" else String(buf, 0, read, Charsets.UTF_8)
+                }
+            }.getOrNull()?.trim() ?: return null
         if (text.isEmpty()) return null
         return CrashRecoveryReport(
             summaryText = text,
@@ -107,17 +108,19 @@ public object CrashRecoveryManager {
         timestampMillis: Long = System.currentTimeMillis(),
     ) {
         if (!cacheDir.exists()) cacheDir.mkdirs()
-        val formatted = formatCrashPayload(
-            appName = appName,
-            threadName = threadName,
-            throwable = throwable,
-            versionName = versionName,
-            versionCode = versionCode,
-            timestampMillis = timestampMillis,
-        )
-        val bytes = formatted.toByteArray(Charsets.UTF_8).let { raw ->
-            if (raw.size > MAX_CRASH_BYTES) raw.copyOf(MAX_CRASH_BYTES) else raw
-        }
+        val formatted =
+            formatCrashPayload(
+                appName = appName,
+                threadName = threadName,
+                throwable = throwable,
+                versionName = versionName,
+                versionCode = versionCode,
+                timestampMillis = timestampMillis,
+            )
+        val bytes =
+            formatted.toByteArray(Charsets.UTF_8).let { raw ->
+                if (raw.size > MAX_CRASH_BYTES) raw.copyOf(MAX_CRASH_BYTES) else raw
+            }
         val target = getCrashFile(cacheDir)
         FileOutputStream(target, false).use { fos ->
             fos.write(bytes)
@@ -159,11 +162,13 @@ public object CrashRecoveryManager {
         }.trimEnd()
     }
 
-    private fun sanitizeMessage(raw: String?, maxLength: Int): String {
-        return (raw ?: "-")
+    private fun sanitizeMessage(
+        raw: String?,
+        maxLength: Int,
+    ): String =
+        (raw ?: "-")
             .replace(APP_PATH_REGEX, "<app-path>")
             .replace(STORAGE_PATH_REGEX, "<storage-path>")
             .replace(CONTENT_URI_REGEX, "<content-uri>")
             .take(maxLength)
-    }
 }

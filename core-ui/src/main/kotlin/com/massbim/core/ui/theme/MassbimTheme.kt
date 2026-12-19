@@ -14,14 +14,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 
-public enum class ThemeMode(public val storageKey: String) {
+public enum class ThemeMode(
+    public val storageKey: String,
+) {
     SYSTEM("system"),
     LIGHT("light"),
-    DARK("dark");
+    DARK("dark"),
+    ;
 
     public companion object {
-        public fun fromKey(key: String?): ThemeMode =
-            entries.firstOrNull { it.storageKey == key } ?: SYSTEM
+        public fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.storageKey == key } ?: SYSTEM
     }
 }
 
@@ -39,20 +41,22 @@ public fun MassbimTheme(
     accessibilityConfig: AccessibilityConfig = AccessibilityConfig.Standard,
     content: @Composable () -> Unit,
 ) {
-    val isDark = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val isDark =
+        when (themeMode) {
+            ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
         }
-        isDark -> darkColorScheme
-        else -> lightColorScheme
-    }
+
+    val colorScheme =
+        when {
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                val context = LocalContext.current
+                if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+            isDark -> darkColorScheme
+            else -> lightColorScheme
+        }
 
     val semanticColors = if (isDark) darkSemanticColors else lightSemanticColors
     val reduceMotion = rememberSystemReduceMotion()

@@ -11,7 +11,6 @@ import java.util.Locale
  * - Logika internal, query database, kunci preferensi, dan JSON wajib memakai Locale.ROOT.
  */
 public object LocaleFormatters {
-
     public val DISPLAY_LOCALE: Locale = Locale.forLanguageTag("id-ID")
     public val INTERNAL_LOCALE: Locale = Locale.ROOT
 
@@ -43,18 +42,21 @@ public object LocaleFormatters {
         return String.format(locale, "%.1f%%", clamped)
     }
 
-    public fun normalizeInternalKey(raw: String): String {
-        return raw.trim().lowercase(INTERNAL_LOCALE)
-    }
+    public fun normalizeInternalKey(raw: String): String = raw.trim().lowercase(INTERNAL_LOCALE)
 
-    public fun formatInternalDecimal(value: Double, decimals: Int = 2): String {
-        return String.format(INTERNAL_LOCALE, "%.${decimals}f", value)
-    }
+    public fun formatInternalDecimal(
+        value: Double,
+        decimals: Int = 2,
+    ): String = String.format(INTERNAL_LOCALE, "%.${decimals}f", value)
 
-    private fun createLocaleContext(context: Context, locale: Locale): Context {
-        val config = Configuration(context.resources.configuration).apply {
-            setLocale(locale)
-        }
+    private fun createLocaleContext(
+        context: Context,
+        locale: Locale,
+    ): Context {
+        val config =
+            Configuration(context.resources.configuration).apply {
+                setLocale(locale)
+            }
         return context.createConfigurationContext(config)
     }
 }

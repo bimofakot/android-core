@@ -74,52 +74,60 @@ public sealed interface GitHubReleaseCheckResult {
  * fallback `version.json` saat API terkena batas (403/429), allowlist host HTTPS, dan batas ukuran unduhan.
  */
 public object GitHubUpdateClient {
-
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 15_000
     private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
     private const val MAX_CHECKSUM_BYTES = 256L * 1024L
     private const val MAX_APK_BYTES = 250L * 1024L * 1024L
 
-    private val ALLOWED_HOSTS = setOf(
-        "github.com",
-        "api.github.com",
-        "objects.githubusercontent.com",
-        "raw.githubusercontent.com",
-        "release-assets.githubusercontent.com",
-    )
+    private val ALLOWED_HOSTS =
+        setOf(
+            "github.com",
+            "api.github.com",
+            "objects.githubusercontent.com",
+            "raw.githubusercontent.com",
+            "release-assets.githubusercontent.com",
+        )
 
     public suspend fun checkLatestRelease(
         config: GitHubUpdateConfig,
         cachedEtag: String?,
         cachedReleaseJson: String?,
-    ): GitHubReleaseCheckResult = withContext(Dispatchers.IO) {
-        val firstAttempt = executeLatestReleaseRequest(
-            config = config,
-            etagToSend = cachedEtag,
-            cachedReleaseJson = cachedReleaseJson,
-        )
-
-        val resolved = if (firstAttempt is RetryWithoutEtag) {
-            when (
-                val fresh = executeLatestReleaseRequest(
+    ): GitHubReleaseCheckResult =
+        withContext(Dispatchers.IO) {
+            val firstAttempt =
+                executeLatestReleaseRequest(
                     config = config,
-                    etagToSend = null,
-                    cachedReleaseJson = null,
+                    etagToSend = cachedEtag,
+                    cachedReleaseJson = cachedReleaseJson,
                 )
-            ) {
-                is DirectResult -> fresh.result
-                is RetryWithoutEtag -> GitHubReleaseCheckResult.NetworkError("Data rilis cache tidak lengkap.")
-            }
-        } else {
-            (firstAttempt as DirectResult).result
+
+            val resolved =
+                if (firstAttempt is RetryWithoutEtag) {
+                    when (
+                        val fresh =
+                            executeLatestReleaseRequest(
+                                config = config,
+                                etagToSend = null,
+                                cachedReleaseJson = null,
+                            )
+                    ) {
+                        is DirectResult -> fresh.result
+                        is RetryWithoutEtag -> GitHubReleaseCheckResult.NetworkError("Data rilis cache tidak lengkap.")
+                    }
+                } else {
+                    (firstAttempt as DirectResult).result
+                }
+
+            resolved
         }
 
-        resolved
-    }
-
     private sealed interface InternalRequestOutcome
-    private data class DirectResult(val result: GitHubReleaseCheckResult) : InternalRequestOutcome
+
+    private data class DirectResult(
+        val result: GitHubReleaseCheckResult,
+    ) : InternalRequestOutcome
+
     private data object RetryWithoutEtag : InternalRequestOutcome
 
     private fun executeLatestReleaseRequest(
@@ -130,17 +138,18 @@ public object GitHubUpdateClient {
         var connection: HttpURLConnection? = null
         return try {
             val url = URL(config.latestReleaseUrl)
-            connection = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                instanceFollowRedirects = true
-                setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", config.userAgent)
-                if (!etagToSend.isNullOrBlank()) {
-                    setRequestProperty("If-None-Match", etagToSend)
+            connection =
+                (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = CONNECT_TIMEOUT_MS
+                    readTimeout = READ_TIMEOUT_MS
+                    instanceFollowRedirects = true
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", config.userAgent)
+                    if (!etagToSend.isNullOrBlank()) {
+                        setRequestProperty("If-None-Match", etagToSend)
+                    }
                 }
-            }
 
             val statusCode = connection.responseCode
             when (statusCode) {
@@ -163,9 +172,10 @@ public object GitHubUpdateClient {
                 }
 
                 HttpURLConnection.HTTP_OK -> {
-                    val responseBody = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use {
-                        it.readText()
-                    }
+                    val responseBody =
+                        connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use {
+                            it.readText()
+                        }
                     val responseEtag = connection.getHeaderField("ETag")?.takeIf { it.isNotBlank() }
                     val parsed = parseReleaseJson(responseBody, config)
                     if (parsed == null) {
@@ -216,14 +226,15 @@ public object GitHubUpdateClient {
         var connection: HttpURLConnection? = null
         return try {
             val url = URL(config.latestVersionJsonUrl)
-            connection = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                instanceFollowRedirects = true
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", config.userAgent)
-            }
+            connection =
+                (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = CONNECT_TIMEOUT_MS
+                    readTimeout = READ_TIMEOUT_MS
+                    instanceFollowRedirects = true
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("User-Agent", config.userAgent)
+                }
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) {
                 return GitHubReleaseCheckResult.NetworkError(
@@ -231,10 +242,11 @@ public object GitHubUpdateClient {
                 )
             }
             val body = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-            val parsed = parseVersionJsonFallback(body, config)
-                ?: return GitHubReleaseCheckResult.IncompleteRelease(
-                    "Format cadangan version.json tidak lengkap.",
-                )
+            val parsed =
+                parseVersionJsonFallback(body, config)
+                    ?: return GitHubReleaseCheckResult.IncompleteRelease(
+                        "Format cadangan version.json tidak lengkap.",
+                    )
             GitHubReleaseCheckResult.Fetched(
                 release = parsed,
                 rawJson = body,
@@ -249,31 +261,40 @@ public object GitHubUpdateClient {
         }
     }
 
-    private fun parseVersionJsonFallback(rawJson: String, config: GitHubUpdateConfig): ReleaseUpdateInfo? {
+    private fun parseVersionJsonFallback(
+        rawJson: String,
+        config: GitHubUpdateConfig,
+    ): ReleaseUpdateInfo? {
         return try {
             val root = JSONObject(rawJson)
-            val versionTag = root.optString("tag", "")
-                .ifBlank { root.optString("version", "") }
-                .ifBlank { root.optString("tag_name", "") }
-                .trim()
-            val apkName = root.optString("apkName", "")
-                .ifBlank { root.optString("apk_name", "") }
-                .trim()
-            val apkDownloadUrl = root.optString("apkUrl", "")
-                .ifBlank { root.optString("download_url", "") }
-                .ifBlank {
-                    if (apkName.isNotBlank()) {
-                        "https://github.com/${config.owner.trim()}/${config.repo.trim()}/releases/latest/download/$apkName"
-                    } else {
-                        ""
-                    }
-                }
-                .trim()
-            val sha256SumsUrl = root.optString("sha256SumsUrl", "")
-                .ifBlank {
-                    "https://github.com/${config.owner.trim()}/${config.repo.trim()}/releases/latest/download/${config.sha256SumsFileName.trim()}"
-                }
-                .trim()
+            val versionTag =
+                root
+                    .optString("tag", "")
+                    .ifBlank { root.optString("version", "") }
+                    .ifBlank { root.optString("tag_name", "") }
+                    .trim()
+            val apkName =
+                root
+                    .optString("apkName", "")
+                    .ifBlank { root.optString("apk_name", "") }
+                    .trim()
+            val apkDownloadUrl =
+                root
+                    .optString("apkUrl", "")
+                    .ifBlank { root.optString("download_url", "") }
+                    .ifBlank {
+                        if (apkName.isNotBlank()) {
+                            "https://github.com/${config.owner.trim()}/${config.repo.trim()}/releases/latest/download/$apkName"
+                        } else {
+                            ""
+                        }
+                    }.trim()
+            val sha256SumsUrl =
+                root
+                    .optString("sha256SumsUrl", "")
+                    .ifBlank {
+                        "https://github.com/${config.owner.trim()}/${config.repo.trim()}/releases/latest/download/${config.sha256SumsFileName.trim()}"
+                    }.trim()
 
             if (versionTag.isBlank() || apkName.isBlank() || !isAllowedHttpsUrl(apkDownloadUrl) || !isAllowedHttpsUrl(sha256SumsUrl)) {
                 return null
@@ -367,49 +388,52 @@ public object GitHubUpdateClient {
     public suspend fun downloadText(
         config: GitHubUpdateConfig,
         urlString: String,
-    ): Result<String> = withContext(Dispatchers.IO) {
-        if (!isAllowedHttpsUrl(urlString)) {
-            return@withContext Result.failure(IllegalArgumentException("URL harus memakai HTTPS dari host GitHub yang diizinkan."))
-        }
-        var connection: HttpURLConnection? = null
-        try {
-            connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", config.userAgent)
+    ): Result<String> =
+        withContext(Dispatchers.IO) {
+            if (!isAllowedHttpsUrl(urlString)) {
+                return@withContext Result.failure(IllegalArgumentException("URL harus memakai HTTPS dari host GitHub yang diizinkan."))
             }
-            val code = connection.responseCode
-            if (code != HttpURLConnection.HTTP_OK) {
-                return@withContext Result.failure(IOException("Gagal mengunduh checksum (HTTP $code)."))
-            }
-            val contentLength = connection.contentLengthLong
-            if (contentLength > MAX_CHECKSUM_BYTES) {
-                return@withContext Result.failure(IOException("Ukuran berkas checksum melebihi batas aman."))
-            }
-            val text = connection.inputStream.use { input ->
-                val buffer = ByteArray(MAX_CHECKSUM_BYTES.toInt() + 1)
-                var total = 0
-                while (total < buffer.size) {
-                    val read = input.read(buffer, total, buffer.size - total)
-                    if (read <= 0) break
-                    total += read
+            var connection: HttpURLConnection? = null
+            try {
+                connection =
+                    (URL(urlString).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = CONNECT_TIMEOUT_MS
+                        readTimeout = READ_TIMEOUT_MS
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", config.userAgent)
+                    }
+                val code = connection.responseCode
+                if (code != HttpURLConnection.HTTP_OK) {
+                    return@withContext Result.failure(IOException("Gagal mengunduh checksum (HTTP $code)."))
                 }
-                if (total > MAX_CHECKSUM_BYTES.toInt()) {
+                val contentLength = connection.contentLengthLong
+                if (contentLength > MAX_CHECKSUM_BYTES) {
                     return@withContext Result.failure(IOException("Ukuran berkas checksum melebihi batas aman."))
                 }
-                String(buffer, 0, total, StandardCharsets.UTF_8)
+                val text =
+                    connection.inputStream.use { input ->
+                        val buffer = ByteArray(MAX_CHECKSUM_BYTES.toInt() + 1)
+                        var total = 0
+                        while (total < buffer.size) {
+                            val read = input.read(buffer, total, buffer.size - total)
+                            if (read <= 0) break
+                            total += read
+                        }
+                        if (total > MAX_CHECKSUM_BYTES.toInt()) {
+                            return@withContext Result.failure(IOException("Ukuran berkas checksum melebihi batas aman."))
+                        }
+                        String(buffer, 0, total, StandardCharsets.UTF_8)
+                    }
+                Result.success(text)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (throwable: Throwable) {
+                Result.failure(throwable)
+            } finally {
+                connection?.disconnect()
             }
-            Result.success(text)
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (throwable: Throwable) {
-            Result.failure(throwable)
-        } finally {
-            connection?.disconnect()
         }
-    }
 
     public suspend fun downloadApkWithProgress(
         config: GitHubUpdateConfig,
@@ -418,77 +442,79 @@ public object GitHubUpdateClient {
         expectedTotalBytes: Long,
         maxBytes: Long = MAX_APK_BYTES,
         onProgressPercent: suspend (Int) -> Unit,
-    ): Result<File> = withContext(Dispatchers.IO) {
-        if (!isAllowedHttpsUrl(urlString)) {
-            return@withContext Result.failure(IllegalArgumentException("URL unduhan APK harus HTTPS dari host GitHub yang diizinkan."))
-        }
-        val parentDir = destinationFile.parentFile
-        if (parentDir != null && !parentDir.exists() && !parentDir.mkdirs()) {
-            return@withContext Result.failure(IOException("Gagal menyiapkan folder cache unduhan."))
-        }
-        if (destinationFile.exists()) {
-            destinationFile.delete()
-        }
-
-        var connection: HttpURLConnection? = null
-        try {
-            connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = DOWNLOAD_READ_TIMEOUT_MS
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", config.userAgent)
+    ): Result<File> =
+        withContext(Dispatchers.IO) {
+            if (!isAllowedHttpsUrl(urlString)) {
+                return@withContext Result.failure(IllegalArgumentException("URL unduhan APK harus HTTPS dari host GitHub yang diizinkan."))
+            }
+            val parentDir = destinationFile.parentFile
+            if (parentDir != null && !parentDir.exists() && !parentDir.mkdirs()) {
+                return@withContext Result.failure(IOException("Gagal menyiapkan folder cache unduhan."))
+            }
+            if (destinationFile.exists()) {
+                destinationFile.delete()
             }
 
-            val code = connection.responseCode
-            if (code != HttpURLConnection.HTTP_OK) {
-                return@withContext Result.failure(IOException("Gagal mengunduh APK (HTTP $code)."))
-            }
+            var connection: HttpURLConnection? = null
+            try {
+                connection =
+                    (URL(urlString).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = CONNECT_TIMEOUT_MS
+                        readTimeout = DOWNLOAD_READ_TIMEOUT_MS
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", config.userAgent)
+                    }
 
-            val contentLength = connection.contentLengthLong.takeIf { it > 0L } ?: expectedTotalBytes
-            if (contentLength > maxBytes) {
-                return@withContext Result.failure(IOException("Ukuran APK melebihi batas maksimal yang diizinkan."))
-            }
-            var downloadedBytes = 0L
-            var lastReportedPercent = -1
+                val code = connection.responseCode
+                if (code != HttpURLConnection.HTTP_OK) {
+                    return@withContext Result.failure(IOException("Gagal mengunduh APK (HTTP $code)."))
+                }
 
-            onProgressPercent(0)
+                val contentLength = connection.contentLengthLong.takeIf { it > 0L } ?: expectedTotalBytes
+                if (contentLength > maxBytes) {
+                    return@withContext Result.failure(IOException("Ukuran APK melebihi batas maksimal yang diizinkan."))
+                }
+                var downloadedBytes = 0L
+                var lastReportedPercent = -1
 
-            connection.inputStream.use { input ->
-                destinationFile.outputStream().use { output ->
-                    val buffer = ByteArray(16_384)
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val read = input.read(buffer)
-                        if (read <= 0) break
-                        downloadedBytes += read
-                        if (downloadedBytes > maxBytes) {
-                            throw IOException("Ukuran unduhan APK melebihi batas maksimal yang diizinkan.")
-                        }
-                        output.write(buffer, 0, read)
+                onProgressPercent(0)
 
-                        if (contentLength > 0L) {
-                            val percent = ((downloadedBytes * 100L) / contentLength).toInt().coerceIn(0, 100)
-                            if (percent != lastReportedPercent) {
-                                lastReportedPercent = percent
-                                onProgressPercent(percent)
+                connection.inputStream.use { input ->
+                    destinationFile.outputStream().use { output ->
+                        val buffer = ByteArray(16_384)
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            downloadedBytes += read
+                            if (downloadedBytes > maxBytes) {
+                                throw IOException("Ukuran unduhan APK melebihi batas maksimal yang diizinkan.")
+                            }
+                            output.write(buffer, 0, read)
+
+                            if (contentLength > 0L) {
+                                val percent = ((downloadedBytes * 100L) / contentLength).toInt().coerceIn(0, 100)
+                                if (percent != lastReportedPercent) {
+                                    lastReportedPercent = percent
+                                    onProgressPercent(percent)
+                                }
                             }
                         }
+                        output.flush()
                     }
-                    output.flush()
                 }
-            }
 
-            onProgressPercent(100)
-            Result.success(destinationFile)
-        } catch (cancel: CancellationException) {
-            if (destinationFile.exists()) destinationFile.delete()
-            throw cancel
-        } catch (throwable: Throwable) {
-            if (destinationFile.exists()) destinationFile.delete()
-            Result.failure(throwable)
-        } finally {
-            connection?.disconnect()
+                onProgressPercent(100)
+                Result.success(destinationFile)
+            } catch (cancel: CancellationException) {
+                if (destinationFile.exists()) destinationFile.delete()
+                throw cancel
+            } catch (throwable: Throwable) {
+                if (destinationFile.exists()) destinationFile.delete()
+                Result.failure(throwable)
+            } finally {
+                connection?.disconnect()
+            }
         }
-    }
 }

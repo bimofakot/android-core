@@ -9,7 +9,6 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 class FileSafeguardsTest {
-
     @get:Rule
     val tempFolder: TemporaryFolder = TemporaryFolder()
 
