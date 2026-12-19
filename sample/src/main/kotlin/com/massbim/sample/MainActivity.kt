@@ -30,11 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.massbim.core.common.crash.CrashRecoveryManager
+import com.massbim.core.common.crash.CrashRecoveryReport
 import com.massbim.core.network.report.BugReportConfig
 import com.massbim.core.network.report.BugReportRepository
 import com.massbim.core.network.update.GitHubUpdateConfig
 import com.massbim.core.network.update.SemVerComparator
 import com.massbim.core.network.update.Sha256SumsParser
+import com.massbim.core.ui.crash.CrashReportDialog
+import com.massbim.core.ui.theme.MassbimTheme
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -52,7 +55,7 @@ class MainActivity : ComponentActivity() {
         verifyCoreNetworkSmoke(this)
 
         setContent {
-            MaterialTheme {
+            MassbimTheme {
                 SampleScreen(cacheDir = cacheDir)
             }
         }
@@ -88,8 +91,21 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SampleScreen(cacheDir: File) {
-    var reportText by remember {
-        mutableStateOf(CrashRecoveryManager.readPendingCrashReport(cacheDir)?.summaryText)
+    var pendingReport by remember {
+        mutableStateOf<CrashRecoveryReport?>(CrashRecoveryManager.readPendingCrashReport(cacheDir))
+    }
+    var showCrashDialog by remember { mutableStateOf(false) }
+
+    if (showCrashDialog && pendingReport != null) {
+        CrashReportDialog(
+            report = pendingReport!!,
+            onDismiss = { showCrashDialog = false },
+            onSendReport = {
+                CrashRecoveryManager.clearPendingCrashReport(cacheDir)
+                pendingReport = null
+                showCrashDialog = false
+            },
+        )
     }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -106,7 +122,7 @@ private fun SampleScreen(cacheDir: File) {
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) — Pengujian :core-common & :core-network",
+                text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) — Pengujian :core-common, :core-network & :core-ui",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -137,7 +153,7 @@ private fun SampleScreen(cacheDir: File) {
                         versionName = BuildConfig.VERSION_NAME,
                         versionCode = BuildConfig.VERSION_CODE,
                     )
-                    reportText = CrashRecoveryManager.readPendingCrashReport(cacheDir)?.summaryText
+                    pendingReport = CrashRecoveryManager.readPendingCrashReport(cacheDir)
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -145,11 +161,19 @@ private fun SampleScreen(cacheDir: File) {
             }
 
             OutlinedButton(
+                onClick = { showCrashDialog = true },
+                enabled = pendingReport != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Tampilkan CrashReportDialog (:core-ui)")
+            }
+
+            OutlinedButton(
                 onClick = {
                     CrashRecoveryManager.clearPendingCrashReport(cacheDir)
-                    reportText = null
+                    pendingReport = null
                 },
-                enabled = reportText != null,
+                enabled = pendingReport != null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Hapus Laporan Crash")
@@ -158,13 +182,13 @@ private fun SampleScreen(cacheDir: File) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = if (reportText != null) "Laporan Crash Tersimpan:" else "Belum ada laporan crash tersimpan.",
+                        text = if (pendingReport != null) "Laporan Crash Tersimpan:" else "Belum ada laporan crash tersimpan.",
                         style = MaterialTheme.typography.titleSmall,
                     )
-                    if (reportText != null) {
+                    if (pendingReport != null) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = reportText.orEmpty(),
+                            text = pendingReport?.summaryText.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                         )

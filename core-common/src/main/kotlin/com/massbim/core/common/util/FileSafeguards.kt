@@ -114,6 +114,31 @@ public object FileSafeguards {
         return copyOk
     }
 
+    public fun sanitizeFileName(rawName: String, fallback: String = "file"): String {
+        val baseName = rawName
+            .replace('\\', '/')
+            .substringAfterLast('/')
+            .replace(Regex("[\\u0000-\\u001F<>:\"|?*]"), "_")
+            .trim()
+            .trim('.')
+        return baseName.ifEmpty { fallback }
+    }
+
+    public fun resolveInside(baseDir: File, relativeName: String): File? {
+        if (relativeName.isBlank()) return null
+        return runCatching {
+            val canonicalBase = baseDir.canonicalFile
+            val candidate = File(canonicalBase, relativeName).canonicalFile
+            val basePath = canonicalBase.path
+            val candidatePath = candidate.path
+            if (candidatePath == basePath || candidatePath.startsWith(basePath + File.separator)) {
+                candidate
+            } else {
+                null
+            }
+        }.getOrNull()
+    }
+
     private fun moveFileCrossPartition(source: File, destination: File): Boolean {
         val copied = safeCopyAndVerify(source, destination)
         if (!copied) {

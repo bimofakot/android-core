@@ -11,10 +11,10 @@ Kumpulan modul inti Android (**Kotlin & Jetpack Compose Material 3**) yang digun
 
 | Modul | Status | Sifat | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `:core-common` | `v0.4.1` | Offline-only | Utilitas inti tanpa dependensi jaringan/Compose (`CrashRecoveryManager`, `suspendRunCatching`, `FileSafeguards`, `LocaleFormatters`). Aman untuk aplikasi offline seperti `AdHunter`. |
-| `:core-network` | `v0.4.1` | Online-only | Pelaporan bug & pengecekan pembaruan murni `HttpURLConnection` tanpa OkHttp/Retrofit (`BugReportRepository`, `SemVerComparator`, `Sha256SumsParser`, `GitHubUpdateClient`). |
-| `:core-ui` | `v0.4.1` | UI (Compose M3) | Tema & komponen Jetpack Compose Material 3 bersama (`MassbimTheme`, `UpdateAvailableSheet`, `CrashReportDialog`, `ChangelogTimeline`, `BugReportForm`) dengan `resourcePrefix = "massbim_"` dan bilingual ID/EN. |
-| `:sample` | Internal | APK Dummy | Smoke test & uji R8 (`assembleDebug` / `assembleRelease`) sebelum rilis tag. |
+| `:core-common` | `v0.4.2` | Offline-only | Utilitas inti tanpa dependensi jaringan/Compose (`CrashRecoveryManager`, `suspendRunCatching`, `FileSafeguards`, `LocaleFormatters`). Aman untuk aplikasi offline seperti `AdHunter`. |
+| `:core-network` | `v0.4.2` | Online-only | Pelaporan bug & pengecekan pembaruan murni `HttpURLConnection` tanpa OkHttp/Retrofit (`BugReportRepository`, `SemVerComparator`, `Sha256SumsParser`, `GitHubUpdateClient`). |
+| `:core-ui` | `v0.4.2` | UI (Compose M3) | Tema & komponen Jetpack Compose Material 3 bersama (`MassbimTheme`, `UpdateAvailableSheet`, `CrashReportDialog`, `ChangelogTimeline`, `BugReportForm`) dengan `resourcePrefix = "massbim_"` dan bilingual ID/EN. |
+| `:sample` | Internal | APK Dummy | Smoke test & uji R8 (`assembleDebug` / `assembleRelease`) untuk `:core-common`, `:core-network`, dan `:core-ui` sebelum rilis tag. |
 
 ## Standar Teknis
 
@@ -55,13 +55,13 @@ dependencyResolutionManagement {
 ```kotlin
 dependencies {
     // Offline-only (aman untuk semua aplikasi, termasuk AdHunter)
-    implementation("com.github.bimofakot.android-core:core-common:v0.4.1")
+    implementation("com.github.bimofakot.android-core:core-common:v0.4.2")
 
     // Online-only (untuk Bug Report & Update Checker)
-    implementation("com.github.bimofakot.android-core:core-network:v0.4.1")
+    implementation("com.github.bimofakot.android-core:core-network:v0.4.2")
 
     // UI Compose Material 3 bersama (bilingual ID/EN)
-    implementation("com.github.bimofakot.android-core:core-ui:v0.4.1")
+    implementation("com.github.bimofakot.android-core:core-ui:v0.4.2")
 }
 ```
 
@@ -83,10 +83,10 @@ CrashRecoveryManager.install(
 Pada peluncuran berikutnya, cek apakah ada laporan *crash* yang tersimpan:
 
 ```kotlin
-val report = CrashRecoveryManager.readPendingCrashReport(cacheDir)
+val report = CrashRecoveryManager.readPendingCrashReport(noBackupFilesDir)
 if (report != null) {
     // Tampilkan dialog / tawarkan kirim laporan bug
-    CrashRecoveryManager.clearPendingCrashReport(cacheDir)
+    CrashRecoveryManager.clearPendingCrashReport(noBackupFilesDir)
 }
 ```
 

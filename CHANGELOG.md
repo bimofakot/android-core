@@ -4,6 +4,24 @@ Semua perubahan penting pada proyek `bimofakot/android-core` dicatat di file ini
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## [0.4.2] - 2026-12-19
+
+### Added
+- **`:core-common` — `FileSafeguards`**: Menambahkan helper `sanitizeFileName` dan `resolveInside` untuk perlindungan terhadap *path traversal*.
+- **`:core-network` — `GitHubUpdateClient`**: Menambahkan fallback otomatis ke `releases/latest/download/version.json` saat GitHub REST API terkena batas (HTTP `403`/`429`), *allowlist* host HTTPS (`isAllowedHttpsUrl`), serta batas ukuran unduhan checksum (256 KB) dan APK (250 MB).
+- **`:core-network` — `SemVerComparator`**: Menambahkan dukungan perbandingan suffix pre-release (`-alpha`, `-beta`, `-rc`) sesuai SemVer 2.0.
+- **CI & Kualitas**: Mengaktifkan `detekt` dan `ktlint` di seluruh subproject serta menambah `:core-ui:testDebugUnitTest` di `.github/workflows/ci.yml`.
+
+### Changed
+- **`:core-common` — `CrashRecoveryManager`**: Memindahkan lokasi penyimpanan crash log dari `cacheDir` ke `noBackupFilesDir` agar tidak dibersihkan sistem, serta memperluas sanitasi path ke `/storage/...`, `content://...`, dan pesan `Caused by`.
+- **`:core-network` — `BugReportRepository`**: Menggunakan `Bitmap.Config.RGB_565` saat kompresi JPEG untuk menghemat RAM, mematikan redirect pada request `POST` (`instanceFollowRedirects = false`), membatasi ukuran total payload JSON (2 MB), dan menjadikan `fileProviderAuthority` opsional di `BugReportConfig`.
+- **`:sample`**: Menghubungkan `MainActivity` ke `MassbimTheme` dan `CrashReportDialog` agar R8 ikut memverifikasi `:core-ui`.
+
+### Maintenance & Documentation
+- Menaikkan versi terpusat ke `0.4.2` dan memperbarui `README.md` serta `CHANGELOG.md`.
+
+[0.4.2]: [https://github.com/bimofakot/android-core/compare/v0.4.1...v0.4.2](https://github.com/bimofakot/android-core/compare/v0.4.1...v0.4.2)
+
 ## [0.4.1] - 2026-12-19
 
 ### Added

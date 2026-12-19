@@ -6,21 +6,46 @@ public data class SemVer(
     val major: Int,
     val minor: Int,
     val patch: Int,
+    val preRelease: String? = null,
 ) : Comparable<SemVer> {
     override fun compareTo(other: SemVer): Int {
         if (major != other.major) return major.compareTo(other.major)
         if (minor != other.minor) return minor.compareTo(other.minor)
-        return patch.compareTo(other.patch)
+        if (patch != other.patch) return patch.compareTo(other.patch)
+
+        val thisPre = preRelease?.takeIf { it.isNotBlank() }
+        val otherPre = other.preRelease?.takeIf { it.isNotBlank() }
+        if (thisPre == otherPre) return 0
+        if (thisPre == null) return 1
+        if (otherPre == null) return -1
+
+        val thisParts = thisPre.split('.')
+        val otherParts = otherPre.split('.')
+        val maxParts = maxOf(thisParts.size, otherParts.size)
+        for (i in 0 until maxParts) {
+            val left = thisParts.getOrNull(i) ?: return -1
+            val right = otherParts.getOrNull(i) ?: return 1
+            val leftNum = left.toIntOrNull()
+            val rightNum = right.toIntOrNull()
+            val cmp = when {
+                leftNum != null && rightNum != null -> leftNum.compareTo(rightNum)
+                leftNum != null -> -1
+                rightNum != null -> 1
+                else -> left.compareTo(right)
+            }
+            if (cmp != 0) return cmp
+        }
+        return 0
     }
 }
 
 /**
- * Pembanding versi SemVer (major.minor.patch) secara numerik.
- * Menjamin 0.10.0 > 0.9.0 dan 1.0.0 > 0.9.0 serta mengabaikan prefix 'v'.
+ * Pembanding versi SemVer (major.minor.patch[-preRelease]) secara numerik.
+ * Menjamin 0.10.0 > 0.9.0, 1.0.0 > 1.0.0-beta.1, serta mengabaikan prefix 'v'.
  */
 public object SemVerComparator {
 
-    private val SEMVER_REGEX = Regex("^(\\d+)\\.(\\d+)(?:\\.(\\d+))?(?:[-+].*)?$")
+    private val SEMVER_REGEX = Regex("^(\\d+)\\.(\\d+)(?:\\.(\\d+))?(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$")
 
     public fun normalizeVersionTag(rawVersion: String): String {
         return rawVersion
@@ -38,7 +63,8 @@ public object SemVerComparator {
         val major = match.groupValues[1].toIntOrNull() ?: return null
         val minor = match.groupValues[2].toIntOrNull() ?: return null
         val patch = match.groupValues[3].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
-        return SemVer(major = major, minor = minor, patch = patch)
+        val preRelease = match.groupValues[4].takeIf { it.isNotEmpty() }
+        return SemVer(major = major, minor = minor, patch = patch, preRelease = preRelease)
     }
 
     public fun compare(leftVersion: String, rightVersion: String): Int {

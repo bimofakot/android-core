@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Test & Build Sample
+    name: Lint, Test & Build Sample
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -41,6 +41,14 @@ jobs:
       - name: Beri izin eksekusi gradlew
         run: chmod +x ./gradlew
 
-      - name: Jalankan Unit Test & Build Sample (Debug + Release R8)
-        run: ./gradlew :core-common:testDebugUnitTest :core-network:testDebugUnitTest :sample:assembleDebug :sample:assembleRelease --stacktrace
-        
+      - name: Jalankan ktlint, Detekt, Unit Test & Build Sample (Debug + Release R8)
+        run: |
+          ./gradlew \
+            ktlintCheck \
+            detekt \
+            :core-common:testDebugUnitTest \
+            :core-network:testDebugUnitTest \
+            :core-ui:testDebugUnitTest \
+            :sample:assembleDebug \
+            :sample:assembleRelease \
+            --stacktrace

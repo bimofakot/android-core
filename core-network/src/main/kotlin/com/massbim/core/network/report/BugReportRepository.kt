@@ -28,6 +28,7 @@ public data class BugReportConfig(
     val endpointUrl: String = DEFAULT_ENDPOINT_URL,
     val supportEmail: String = DEFAULT_SUPPORT_EMAIL,
     val clientHeaderValue: String = DEFAULT_CLIENT_HEADER,
+    val fileProviderAuthority: String? = null,
 ) {
     public companion object {
         public const val DEFAULT_ENDPOINT_URL: String = "https://report.massbim.my.id"
@@ -83,6 +84,7 @@ public fun interface BugReportTransport {
 public object CloudflareWorkerBugReportTransport : BugReportTransport {
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 12_000
+    private const val MAX_PAYLOAD_BYTES = 2 * 1024 * 1024
 
     override fun submitJson(
         endpointUrl: String,
@@ -94,8 +96,12 @@ public object CloudflareWorkerBugReportTransport : BugReportTransport {
             "Pengiriman laporan hanya diizinkan melalui HTTPS."
         }
         val payloadBytes = jsonBody.toByteArray(Charsets.UTF_8)
+        require(payloadBytes.size <= MAX_PAYLOAD_BYTES) {
+            "Ukuran laporan melebihi batas maksimal 2 MB."
+        }
         val conn = (parsed.openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
+            instanceFollowRedirects = false
             doOutput = true
             doInput = true
             useCaches = false
@@ -159,7 +165,7 @@ public class BugReportRepository(
 
             val decodeOpts = BitmapFactory.Options().apply {
                 inSampleSize = sampleSize
-                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inPreferredConfig = Bitmap.Config.RGB_565
             }
             val decoded = context.contentResolver.openInputStream(uri)?.use { input ->
                 BitmapFactory.decodeStream(input, null, decodeOpts)
@@ -415,7 +421,8 @@ public class BugReportRepository(
             }
 
             val attachmentUris = ArrayList<Uri>()
-            val authority = "${context.packageName}.fileprovider"
+            val authority = config.fileProviderAuthority?.takeIf { it.isNotBlank() }
+                ?: "${context.packageName}.fileprovider"
             request.attachments.take(MAX_IMAGES).forEach { att ->
                 if (att.file.exists()) {
                     try {

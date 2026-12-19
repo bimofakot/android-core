@@ -9,7 +9,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Snapshot of a previously captured crash log stored in the app cache directory.
+ * Snapshot of a previously captured crash log stored in the app directory.
  */
 public data class CrashRecoveryReport(
     public val summaryText: String,
@@ -17,7 +17,7 @@ public data class CrashRecoveryReport(
 )
 
 /**
- * Captures uncaught exceptions into `cacheDir/last_crash.txt` synchronously before handing off
+ * Captures uncaught exceptions into `last_crash.txt` synchronously before handing off
  * to Android's default handler, enabling one-tap bug reporting on next launch.
  */
 public object CrashRecoveryManager {
@@ -25,11 +25,17 @@ public object CrashRecoveryManager {
     private const val MAX_CRASH_BYTES: Int = 16 * 1024
     private const val MAX_STACK_FRAMES: Int = 18
 
+    private val APP_PATH_REGEX = Regex("/data/user/\\d+/[^\\s]+")
+    private val STORAGE_PATH_REGEX = Regex("/storage/[^\\s]+")
+    private val CONTENT_URI_REGEX = Regex("content://[^\\s]+")
+
     @Volatile
     private var installed: Boolean = false
 
     /**
      * Installs the global uncaught exception handler. Calling this multiple times is safe (no-op).
+     * Stores the crash log in [Context.getNoBackupFilesDir] so the system does not purge it
+     * like `cacheDir`.
      */
     public fun install(
         context: Context,
@@ -41,12 +47,13 @@ public object CrashRecoveryManager {
         synchronized(this) {
             if (installed) return
             installed = true
-            val cacheDir = context.applicationContext.cacheDir
+            val appContext = context.applicationContext
+            val storageDir = appContext.noBackupFilesDir
             val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
                 runCatching {
                     writeCrashFile(
-                        cacheDir = cacheDir,
+                        cacheDir = storageDir,
                         appName = appName,
                         threadName = thread.name,
                         throwable = throwable,
@@ -128,9 +135,7 @@ public object CrashRecoveryManager {
         timestampMillis: Long = System.currentTimeMillis(),
     ): String {
         val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US)
-        val safeMessage = (throwable.message ?: "-")
-            .replace(Regex("/data/user/\\d+/[^\\s]+"), "<app-path>")
-            .take(300)
+        val safeMessage = sanitizeMessage(throwable.message, maxLength = 300)
 
         return buildString {
             appendLine("$appName Crash Report")
@@ -145,12 +150,20 @@ public object CrashRecoveryManager {
             }
             val cause = throwable.cause
             if (cause != null) {
-                val causeMsg = (cause.message ?: "-").take(200)
+                val causeMsg = sanitizeMessage(cause.message, maxLength = 200)
                 appendLine("Caused by: ${cause.javaClass.name}: $causeMsg")
                 cause.stackTrace.take(8).forEach { frame ->
                     appendLine("  at ${frame.className}.${frame.methodName}(${frame.fileName}:${frame.lineNumber})")
                 }
             }
         }.trimEnd()
+    }
+
+    private fun sanitizeMessage(raw: String?, maxLength: Int): String {
+        return (raw ?: "-")
+            .replace(APP_PATH_REGEX, "<app-path>")
+            .replace(STORAGE_PATH_REGEX, "<storage-path>")
+            .replace(CONTENT_URI_REGEX, "<content-uri>")
+            .take(maxLength)
     }
 }
