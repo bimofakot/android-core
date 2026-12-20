@@ -1,5 +1,7 @@
 package com.massbim.sample
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -27,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.massbim.core.common.crash.CrashRecoveryManager
@@ -93,6 +96,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SampleScreen(cacheDir: File) {
+    val context = LocalContext.current
     var pendingReport by remember {
         mutableStateOf<CrashRecoveryReport?>(CrashRecoveryManager.readPendingCrashReport(cacheDir))
     }
@@ -101,12 +105,17 @@ private fun SampleScreen(cacheDir: File) {
     if (showCrashDialog && pendingReport != null) {
         CrashReportDialog(
             report = pendingReport!!,
-            onDismiss = { showCrashDialog = false },
-            onSendReport = {
+            onSendReportClick = {
                 CrashRecoveryManager.clearPendingCrashReport(cacheDir)
                 pendingReport = null
                 showCrashDialog = false
             },
+            onCopyClick = { summaryText ->
+                val clipboard =
+                    context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Crash Report", summaryText))
+            },
+            onDismiss = { showCrashDialog = false },
         )
     }
 
