@@ -1,25 +1,5 @@
 <?xml version="1.0" ?>
 <SmellBaseline>
   <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>CyclomaticComplexMethod:BugReportRepository.kt:BugReportRepository$public suspend fun compressUriAttachment: CompressedBugAttachment?</ID>
-    <ID>LongMethod:BugReportRepository.kt:BugReportRepository$public suspend fun compressUriAttachment: CompressedBugAttachment?</ID>
-    <ID>LongMethod:BugReportRepository.kt:BugReportRepository$public suspend fun submitReport: BugReportSubmitOutcome</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository$200</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository$299</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository$429</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$1000L</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$12</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$120</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$2000</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$40</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$4000</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$45</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$60</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$640</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$75</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$8000</ID>
-    <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$999L</ID>
-    <ID>MagicNumber:BugReportRepository.kt:CloudflareWorkerBugReportTransport$500</ID>
-  </CurrentIssues>
+  <CurrentIssues/>
 </SmellBaseline>
