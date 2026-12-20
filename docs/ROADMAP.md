@@ -94,6 +94,7 @@ Menyatukan siklus *self-update* APK ke dalam modul khusus (`online` + API sistem
 - [ ] Integrasi `PackageInstaller` session dan `BroadcastReceiver` *(catatan Android 11: dialog konfirmasi pemasangan sistem tetap muncul pada setiap pembaruan)*.
 - [ ] Opsional: helper *worker* notifikasi pembaruan.
 - [ ] Kelengkapan `consumer-rules.pro` untuk `:core-update`.
+- [ ] Pemetaan `ReleaseUpdateInfo` → `UpdatePromptState` menormalisasi `versionTag` (tanpa prefix `v`) dengan `SemVerComparator.normalizeVersionTag`, sesuai kontrak KDoc `UpdatePromptState.versionTag`.
 
 ---
 
