@@ -1,12 +1,24 @@
 package com.massbim.core.network.update
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class UpdateUtilsTest {
+    private val testConfig =
+        GitHubUpdateConfig(
+            owner = "bimofakot",
+            repo = "mass-void",
+            apkNamePrefix = "MassVoid-v",
+            userAgentAppName = "MassVoid",
+            currentVersionName = "0.5.0",
+        )
+
     @Test
     fun `SemVerComparator membandingkan angka versi secara numerik`() {
         assertTrue(SemVerComparator.isNewerVersion("v0.10.0", "v0.9.0"))
@@ -41,18 +53,43 @@ class UpdateUtilsTest {
 
     @Test
     fun `GitHubUpdateConfig membentuk URL dan User-Agent dengan benar`() {
-        val config =
-            GitHubUpdateConfig(
-                owner = "bimofakot",
-                repo = "mass-void",
-                apkNamePrefix = "MassVoid-v",
-                userAgentAppName = "MassVoid",
-                currentVersionName = "0.5.0",
-            )
         assertEquals(
             "https://api.github.com/repos/bimofakot/mass-void/releases/latest",
-            config.latestReleaseUrl,
+            testConfig.latestReleaseUrl,
         )
-        assertEquals("MassVoid-Android/0.5.0", config.userAgent)
+        assertEquals("MassVoid-Android/0.5.0", testConfig.userAgent)
     }
+
+    @Test
+    fun `downloadText membungkus URL tidak diizinkan dalam UpdateDownloadException INVALID_URL`() =
+        runBlocking {
+            val result = GitHubUpdateClient.downloadText(testConfig, "http://evil.example.com/SHA256SUMS.txt")
+            assertTrue(result.isFailure)
+            val ex = result.exceptionOrNull()
+            assertTrue(ex is UpdateDownloadException)
+            assertEquals(UpdateDownloadErrorReason.INVALID_URL, (ex as UpdateDownloadException).reason)
+        }
+
+    @Test
+    fun `downloadApkWithProgress membungkus URL non-HTTPS dalam UpdateDownloadException INVALID_URL`() =
+        runBlocking {
+            val tempDir: File = Files.createTempDirectory("apk-dl-test").toFile()
+            try {
+                val dest = File(tempDir, "test.apk")
+                val result =
+                    GitHubUpdateClient.downloadApkWithProgress(
+                        config = testConfig,
+                        urlString = "http://github.com/bimofakot/mass-void/releases/download/v1.0.0/app.apk",
+                        destinationFile = dest,
+                        expectedTotalBytes = 100L,
+                        onProgressPercent = {},
+                    )
+                assertTrue(result.isFailure)
+                val ex = result.exceptionOrNull()
+                assertTrue(ex is UpdateDownloadException)
+                assertEquals(UpdateDownloadErrorReason.INVALID_URL, (ex as UpdateDownloadException).reason)
+            } finally {
+                tempDir.deleteRecursively()
+            }
+        }
 }

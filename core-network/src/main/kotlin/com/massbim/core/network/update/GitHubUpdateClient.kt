@@ -52,6 +52,30 @@ public data class ReleaseUpdateInfo(
     val sha256SumsUrl: String,
 )
 
+public enum class UpdateCheckErrorReason {
+    NETWORK_IO,
+    HTTP_ERROR,
+    INVALID_RESPONSE,
+    INCOMPLETE_RELEASE,
+    INVALID_URL,
+    SECURITY_ERROR,
+}
+
+public enum class UpdateDownloadErrorReason {
+    NETWORK_IO,
+    HTTP_ERROR,
+    INVALID_URL,
+    SECURITY_ERROR,
+    INVALID_RESPONSE,
+    FILE_IO,
+}
+
+public class UpdateDownloadException(
+    public val reason: UpdateDownloadErrorReason,
+    message: String,
+    cause: Throwable? = null,
+) : IOException(message, cause)
+
 public sealed interface GitHubReleaseCheckResult {
     public data class Fetched(
         val release: ReleaseUpdateInfo,
@@ -66,10 +90,12 @@ public sealed interface GitHubReleaseCheckResult {
 
     public data class IncompleteRelease(
         val message: String,
+        val reason: UpdateCheckErrorReason = UpdateCheckErrorReason.INCOMPLETE_RELEASE,
     ) : GitHubReleaseCheckResult
 
     public data class NetworkError(
         val message: String,
+        val reason: UpdateCheckErrorReason = UpdateCheckErrorReason.NETWORK_IO,
     ) : GitHubReleaseCheckResult
 }
 
@@ -119,7 +145,11 @@ public object GitHubUpdateClient {
                         )
                 ) {
                     is DirectResult -> fresh.result
-                    is RetryWithoutEtag -> GitHubReleaseCheckResult.NetworkError("Data rilis cache tidak lengkap.")
+                    is RetryWithoutEtag ->
+                        GitHubReleaseCheckResult.NetworkError(
+                            message = "Data rilis cache tidak lengkap.",
+                            reason = UpdateCheckErrorReason.INVALID_RESPONSE,
+                        )
                 }
             } else {
                 (firstAttempt as DirectResult).result
@@ -148,59 +178,73 @@ public object GitHubUpdateClient {
     ): InternalRequestOutcome {
         var connection: HttpURLConnection? = null
         return try {
-            connection =
-                (URL(config.latestReleaseUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = CONNECT_TIMEOUT_MS
-                    readTimeout = READ_TIMEOUT_MS
-                    instanceFollowRedirects = true
-                    setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", config.userAgent)
-                    if (!etagToSend.isNullOrBlank()) {
-                        setRequestProperty("If-None-Match", etagToSend)
-                    }
-                }
-            when (val statusCode = connection.responseCode) {
-                HttpURLConnection.HTTP_NOT_MODIFIED -> {
-                    val parsed = parseReleaseJson(cachedReleaseJson.orEmpty(), config)
-                    if (parsed == null) {
-                        RetryWithoutEtag
-                    } else {
-                        DirectResult(GitHubReleaseCheckResult.NotModified(release = parsed, etag = etagToSend))
-                    }
-                }
-                HttpURLConnection.HTTP_OK -> {
-                    val responseBody = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-                    val parsed = parseReleaseJson(responseBody, config)
-                    val outcome =
-                        if (parsed == null) {
-                            GitHubReleaseCheckResult.IncompleteRelease(
-                                "Rilis GitHub belum menyertakan aset APK (${config.apkNamePrefix}*.apk) atau ${config.sha256SumsFileName}.",
-                            )
-                        } else {
-                            GitHubReleaseCheckResult.Fetched(
-                                release = parsed,
-                                rawJson = responseBody,
-                                etag = connection.getHeaderField("ETag")?.ifBlank { null },
-                            )
-                        }
-                    DirectResult(outcome)
-                }
-                HttpURLConnection.HTTP_FORBIDDEN, HTTP_TOO_MANY_REQUESTS -> {
-                    DirectResult(fetchVersionJsonFallback(config))
-                }
-                else -> {
-                    DirectResult(GitHubReleaseCheckResult.NetworkError("GitHub API merespons kode HTTP $statusCode."))
-                }
-            }
+            connection = openLatestReleaseConnection(config, etagToSend, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS)
+            handleLatestReleaseResponse(connection, config, etagToSend, cachedReleaseJson)
         } catch (io: IOException) {
-            DirectResult(GitHubReleaseCheckResult.NetworkError(io.localizedMessage ?: "Tidak dapat terhubung ke GitHub."))
+            DirectResult(
+                GitHubReleaseCheckResult.NetworkError(
+                    message = io.localizedMessage ?: "Tidak dapat terhubung ke GitHub.",
+                    reason = UpdateCheckErrorReason.NETWORK_IO,
+                ),
+            )
         } catch (sec: SecurityException) {
-            DirectResult(GitHubReleaseCheckResult.NetworkError(sec.localizedMessage ?: "Akses jaringan ditolak."))
+            DirectResult(
+                GitHubReleaseCheckResult.NetworkError(
+                    message = sec.localizedMessage ?: "Akses jaringan ditolak.",
+                    reason = UpdateCheckErrorReason.SECURITY_ERROR,
+                ),
+            )
         } finally {
             connection?.disconnect()
         }
     }
+
+    private fun handleLatestReleaseResponse(
+        connection: HttpURLConnection,
+        config: GitHubUpdateConfig,
+        etagToSend: String?,
+        cachedReleaseJson: String?,
+    ): InternalRequestOutcome =
+        when (val statusCode = connection.responseCode) {
+            HttpURLConnection.HTTP_NOT_MODIFIED -> {
+                val parsed = parseReleaseJson(cachedReleaseJson.orEmpty(), config)
+                if (parsed == null) {
+                    RetryWithoutEtag
+                } else {
+                    DirectResult(GitHubReleaseCheckResult.NotModified(release = parsed, etag = etagToSend))
+                }
+            }
+            HttpURLConnection.HTTP_OK -> {
+                val responseBody = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                val parsed = parseReleaseJson(responseBody, config)
+                val outcome =
+                    if (parsed == null) {
+                        GitHubReleaseCheckResult.IncompleteRelease(
+                            message =
+                                "Rilis GitHub belum menyertakan aset APK (${config.apkNamePrefix}*.apk) atau ${config.sha256SumsFileName}.",
+                            reason = UpdateCheckErrorReason.INCOMPLETE_RELEASE,
+                        )
+                    } else {
+                        GitHubReleaseCheckResult.Fetched(
+                            release = parsed,
+                            rawJson = responseBody,
+                            etag = connection.getHeaderField("ETag")?.ifBlank { null },
+                        )
+                    }
+                DirectResult(outcome)
+            }
+            HttpURLConnection.HTTP_FORBIDDEN, HTTP_TOO_MANY_REQUESTS -> {
+                DirectResult(fetchVersionJsonFallback(config))
+            }
+            else -> {
+                DirectResult(
+                    GitHubReleaseCheckResult.NetworkError(
+                        message = "GitHub API merespons kode HTTP $statusCode.",
+                        reason = UpdateCheckErrorReason.HTTP_ERROR,
+                    ),
+                )
+            }
+        }
 
     private fun fetchVersionJsonFallback(config: GitHubUpdateConfig): GitHubReleaseCheckResult {
         var connection: HttpURLConnection? = null
@@ -217,23 +261,36 @@ public object GitHubUpdateClient {
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) {
                 GitHubReleaseCheckResult.NetworkError(
-                    "GitHub API terkena batas dan cadangan version.json gagal (HTTP $code).",
+                    message = "GitHub API terkena batas dan cadangan version.json gagal (HTTP $code).",
+                    reason = UpdateCheckErrorReason.HTTP_ERROR,
                 )
             } else {
                 val body = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
                 val parsed = parseVersionJsonFallback(body, config)
                 if (parsed == null) {
-                    GitHubReleaseCheckResult.IncompleteRelease("Format cadangan version.json tidak lengkap.")
+                    GitHubReleaseCheckResult.IncompleteRelease(
+                        message = "Format cadangan version.json tidak lengkap.",
+                        reason = UpdateCheckErrorReason.INCOMPLETE_RELEASE,
+                    )
                 } else {
                     GitHubReleaseCheckResult.Fetched(release = parsed, rawJson = body, etag = null)
                 }
             }
         } catch (io: IOException) {
-            GitHubReleaseCheckResult.NetworkError(io.localizedMessage ?: "Gagal memuat cadangan version.json.")
+            GitHubReleaseCheckResult.NetworkError(
+                message = io.localizedMessage ?: "Gagal memuat cadangan version.json.",
+                reason = UpdateCheckErrorReason.NETWORK_IO,
+            )
         } catch (sec: SecurityException) {
-            GitHubReleaseCheckResult.NetworkError(sec.localizedMessage ?: "Akses jaringan ditolak.")
+            GitHubReleaseCheckResult.NetworkError(
+                message = sec.localizedMessage ?: "Akses jaringan ditolak.",
+                reason = UpdateCheckErrorReason.SECURITY_ERROR,
+            )
         } catch (arg: IllegalArgumentException) {
-            GitHubReleaseCheckResult.NetworkError(arg.localizedMessage ?: "URL version.json tidak valid.")
+            GitHubReleaseCheckResult.NetworkError(
+                message = arg.localizedMessage ?: "URL version.json tidak valid.",
+                reason = UpdateCheckErrorReason.INVALID_URL,
+            )
         } finally {
             connection?.disconnect()
         }
@@ -384,49 +441,44 @@ public object GitHubUpdateClient {
     ): Result<String> =
         withContext(Dispatchers.IO) {
             if (!isAllowedHttpsUrl(urlString)) {
-                return@withContext Result.failure(IllegalArgumentException("URL harus memakai HTTPS dari host GitHub yang diizinkan."))
+                return@withContext Result.failure(
+                    UpdateDownloadException(
+                        reason = UpdateDownloadErrorReason.INVALID_URL,
+                        message = "URL harus memakai HTTPS dari host GitHub yang diizinkan.",
+                    ),
+                )
             }
             var connection: HttpURLConnection? = null
             try {
-                connection =
-                    (URL(urlString).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = CONNECT_TIMEOUT_MS
-                        readTimeout = READ_TIMEOUT_MS
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", config.userAgent)
-                    }
+                connection = openDownloadConnection(config, urlString, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS)
                 val code = connection.responseCode
-                if (code != HttpURLConnection.HTTP_OK) {
-                    return@withContext Result.failure(IOException("Gagal mengunduh checksum (HTTP $code)."))
+                when {
+                    code != HttpURLConnection.HTTP_OK ->
+                        Result.failure(
+                            UpdateDownloadException(
+                                reason = UpdateDownloadErrorReason.HTTP_ERROR,
+                                message = "Gagal mengunduh checksum (HTTP $code).",
+                            ),
+                        )
+                    connection.contentLengthLong > MAX_CHECKSUM_BYTES ->
+                        Result.failure(
+                            UpdateDownloadException(
+                                reason = UpdateDownloadErrorReason.INVALID_RESPONSE,
+                                message = "Ukuran berkas checksum melebihi batas aman.",
+                            ),
+                        )
+                    else -> Result.success(connection.inputStream.use { readChecksumText(it, MAX_CHECKSUM_BYTES.toInt()) })
                 }
-                val contentLength = connection.contentLengthLong
-                if (contentLength > MAX_CHECKSUM_BYTES) {
-                    return@withContext Result.failure(IOException("Ukuran berkas checksum melebihi batas aman."))
-                }
-                val text =
-                    connection.inputStream.use { input ->
-                        val buffer = ByteArray(MAX_CHECKSUM_BYTES.toInt() + 1)
-                        var total = 0
-                        while (total < buffer.size) {
-                            val read = input.read(buffer, total, buffer.size - total)
-                            if (read <= 0) break
-                            total += read
-                        }
-                        if (total > MAX_CHECKSUM_BYTES.toInt()) {
-                            return@withContext Result.failure(IOException("Ukuran berkas checksum melebihi batas aman."))
-                        }
-                        String(buffer, 0, total, StandardCharsets.UTF_8)
-                    }
-                Result.success(text)
             } catch (cancel: CancellationException) {
                 throw cancel
+            } catch (dl: UpdateDownloadException) {
+                Result.failure(dl)
             } catch (io: IOException) {
-                Result.failure(io)
+                Result.failure(toDownloadException(io, isApk = false))
             } catch (sec: SecurityException) {
-                Result.failure(sec)
+                Result.failure(toDownloadException(sec, isApk = false))
             } catch (arg: IllegalArgumentException) {
-                Result.failure(arg)
+                Result.failure(toDownloadException(arg, isApk = false))
             } finally {
                 connection?.disconnect()
             }
@@ -442,91 +494,214 @@ public object GitHubUpdateClient {
     ): Result<File> =
         withContext(Dispatchers.IO) {
             if (!isAllowedHttpsUrl(urlString)) {
-                return@withContext Result.failure(IllegalArgumentException("URL unduhan APK harus HTTPS dari host GitHub yang diizinkan."))
+                return@withContext Result.failure(
+                    UpdateDownloadException(
+                        reason = UpdateDownloadErrorReason.INVALID_URL,
+                        message = "URL unduhan APK harus HTTPS dari host GitHub yang diizinkan.",
+                    ),
+                )
             }
             destinationFile.parentFile?.mkdirs()
             destinationFile.delete()
-
-            var connection: HttpURLConnection? = null
-            try {
-                connection =
-                    (URL(urlString).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = CONNECT_TIMEOUT_MS
-                        readTimeout = DOWNLOAD_READ_TIMEOUT_MS
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", config.userAgent)
-                    }
-                val code = connection.responseCode
-                if (code != HttpURLConnection.HTTP_OK) {
-                    return@withContext Result.failure(IOException("Gagal mengunduh APK (HTTP $code)."))
-                }
-                val rawLength = connection.contentLengthLong
-                val contentLength = if (rawLength > 0L) rawLength else expectedTotalBytes
-                if (contentLength > maxBytes) {
-                    return@withContext Result.failure(IOException("Ukuran APK melebihi batas maksimal yang diizinkan."))
-                }
-                onProgressPercent(0)
-                connection.inputStream.use { input ->
-                    streamApkToFile(
-                        input = input,
-                        destinationFile = destinationFile,
-                        contentLength = contentLength,
-                        maxBytes = maxBytes,
-                        onProgressPercent = onProgressPercent,
-                    )
-                }
-                onProgressPercent(FULL_PROGRESS_PERCENT)
-                Result.success(destinationFile)
-            } catch (cancel: CancellationException) {
-                destinationFile.delete()
-                throw cancel
-            } catch (io: IOException) {
-                destinationFile.delete()
-                Result.failure(io)
-            } catch (sec: SecurityException) {
-                destinationFile.delete()
-                Result.failure(sec)
-            } catch (arg: IllegalArgumentException) {
-                destinationFile.delete()
-                Result.failure(arg)
-            } finally {
-                connection?.disconnect()
-            }
+            executeApkDownload(
+                config = config,
+                urlString = urlString,
+                destinationFile = destinationFile,
+                expectedTotalBytes = expectedTotalBytes,
+                maxBytes = maxBytes,
+                onProgressPercent = onProgressPercent,
+            )
         }
+}
 
-    private suspend fun streamApkToFile(
-        input: InputStream,
-        destinationFile: File,
-        contentLength: Long,
-        maxBytes: Long,
-        onProgressPercent: suspend (Int) -> Unit,
-    ) {
-        var downloadedBytes = 0L
-        var lastReportedPercent = -1
-        destinationFile.outputStream().use { output ->
-            val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
-            while (true) {
-                coroutineContext.ensureActive()
-                val read = input.read(buffer)
-                if (read <= 0) break
-                downloadedBytes += read
-                if (downloadedBytes > maxBytes) {
-                    throw IOException("Ukuran unduhan APK melebihi batas maksimal yang diizinkan.")
-                }
-                output.write(buffer, 0, read)
-                if (contentLength > 0L) {
-                    val percent =
-                        ((downloadedBytes * FULL_PROGRESS_PERCENT.toLong()) / contentLength)
-                            .toInt()
-                            .coerceIn(0, FULL_PROGRESS_PERCENT)
-                    if (percent != lastReportedPercent) {
-                        lastReportedPercent = percent
-                        onProgressPercent(percent)
-                    }
-                }
-            }
-            output.flush()
+private fun openLatestReleaseConnection(
+    config: GitHubUpdateConfig,
+    etagToSend: String?,
+    connectTimeoutMs: Int,
+    readTimeoutMs: Int,
+): HttpURLConnection =
+    (URL(config.latestReleaseUrl).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = connectTimeoutMs
+        readTimeout = readTimeoutMs
+        instanceFollowRedirects = true
+        setRequestProperty("Accept", "application/vnd.github+json")
+        setRequestProperty("User-Agent", config.userAgent)
+        if (!etagToSend.isNullOrBlank()) {
+            setRequestProperty("If-None-Match", etagToSend)
         }
     }
+
+private suspend fun executeApkDownload(
+    config: GitHubUpdateConfig,
+    urlString: String,
+    destinationFile: File,
+    expectedTotalBytes: Long,
+    maxBytes: Long,
+    onProgressPercent: suspend (Int) -> Unit,
+): Result<File> {
+    var connection: HttpURLConnection? = null
+    return try {
+        connection =
+            openDownloadConnection(
+                config = config,
+                urlString = urlString,
+                connectTimeoutMs = GitHubUpdateClientDefaults.CONNECT_TIMEOUT_MS,
+                readTimeoutMs = GitHubUpdateClientDefaults.DOWNLOAD_READ_TIMEOUT_MS,
+            )
+        val code = connection.responseCode
+        val rawLength = connection.contentLengthLong
+        val contentLength = if (rawLength > 0L) rawLength else expectedTotalBytes
+        when {
+            code != HttpURLConnection.HTTP_OK ->
+                Result.failure(
+                    UpdateDownloadException(
+                        reason = UpdateDownloadErrorReason.HTTP_ERROR,
+                        message = "Gagal mengunduh APK (HTTP $code).",
+                    ),
+                )
+            contentLength > maxBytes ->
+                Result.failure(
+                    UpdateDownloadException(
+                        reason = UpdateDownloadErrorReason.INVALID_RESPONSE,
+                        message = "Ukuran APK melebihi batas maksimal yang diizinkan.",
+                    ),
+                )
+            else -> {
+                onProgressPercent(0)
+                connection.inputStream.use { input ->
+                    streamApkToFile(input, destinationFile, contentLength, maxBytes, onProgressPercent)
+                }
+                onProgressPercent(GitHubUpdateClientDefaults.FULL_PROGRESS_PERCENT)
+                Result.success(destinationFile)
+            }
+        }
+    } catch (cancel: CancellationException) {
+        destinationFile.delete()
+        throw cancel
+    } catch (dl: UpdateDownloadException) {
+        destinationFile.delete()
+        Result.failure(dl)
+    } catch (io: IOException) {
+        destinationFile.delete()
+        Result.failure(toDownloadException(io, isApk = true))
+    } catch (sec: SecurityException) {
+        destinationFile.delete()
+        Result.failure(toDownloadException(sec, isApk = true))
+    } catch (arg: IllegalArgumentException) {
+        destinationFile.delete()
+        Result.failure(toDownloadException(arg, isApk = true))
+    } finally {
+        connection?.disconnect()
+    }
+}
+
+private object GitHubUpdateClientDefaults {
+    const val CONNECT_TIMEOUT_MS = 10_000
+    const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
+    const val FULL_PROGRESS_PERCENT = 100
+    const val APK_BUFFER_BYTES = 16_384
+}
+
+private suspend fun streamApkToFile(
+    input: InputStream,
+    destinationFile: File,
+    contentLength: Long,
+    maxBytes: Long,
+    onProgressPercent: suspend (Int) -> Unit,
+) {
+    var downloadedBytes = 0L
+    var lastReportedPercent = -1
+    destinationFile.outputStream().use { output ->
+        val buffer = ByteArray(GitHubUpdateClientDefaults.APK_BUFFER_BYTES)
+        while (true) {
+            coroutineContext.ensureActive()
+            val read = input.read(buffer)
+            if (read <= 0) break
+            downloadedBytes += read
+            if (downloadedBytes > maxBytes) {
+                throw UpdateDownloadException(
+                    reason = UpdateDownloadErrorReason.INVALID_RESPONSE,
+                    message = "Ukuran unduhan APK melebihi batas maksimal yang diizinkan.",
+                )
+            }
+            output.write(buffer, 0, read)
+            if (contentLength > 0L) {
+                val percent =
+                    ((downloadedBytes * GitHubUpdateClientDefaults.FULL_PROGRESS_PERCENT.toLong()) / contentLength)
+                        .toInt()
+                        .coerceIn(0, GitHubUpdateClientDefaults.FULL_PROGRESS_PERCENT)
+                if (percent != lastReportedPercent) {
+                    lastReportedPercent = percent
+                    onProgressPercent(percent)
+                }
+            }
+        }
+        output.flush()
+    }
+}
+
+private fun toDownloadException(
+    error: Exception,
+    isApk: Boolean,
+): UpdateDownloadException =
+    when (error) {
+        is UpdateDownloadException -> error
+        is IOException ->
+            UpdateDownloadException(
+                reason = if (isApk) UpdateDownloadErrorReason.FILE_IO else UpdateDownloadErrorReason.NETWORK_IO,
+                message =
+                    error.localizedMessage
+                        ?: if (isApk) "Gagal mengunduh atau menyimpan berkas APK." else "Gagal mengunduh teks dari GitHub.",
+                cause = error,
+            )
+        is SecurityException ->
+            UpdateDownloadException(
+                reason = UpdateDownloadErrorReason.SECURITY_ERROR,
+                message =
+                    error.localizedMessage
+                        ?: if (isApk) "Akses jaringan atau berkas ditolak." else "Akses jaringan ditolak.",
+                cause = error,
+            )
+        is IllegalArgumentException ->
+            UpdateDownloadException(
+                reason = UpdateDownloadErrorReason.INVALID_URL,
+                message = error.localizedMessage ?: "URL unduhan tidak valid.",
+                cause = error,
+            )
+        else -> throw error
+    }
+
+private fun openDownloadConnection(
+    config: GitHubUpdateConfig,
+    urlString: String,
+    connectTimeoutMs: Int,
+    readTimeoutMs: Int,
+): HttpURLConnection =
+    (URL(urlString).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = connectTimeoutMs
+        readTimeout = readTimeoutMs
+        instanceFollowRedirects = true
+        setRequestProperty("User-Agent", config.userAgent)
+    }
+
+private fun readChecksumText(
+    input: InputStream,
+    maxBytes: Int,
+): String {
+    val buffer = ByteArray(maxBytes + 1)
+    var total = 0
+    while (total < buffer.size) {
+        val read = input.read(buffer, total, buffer.size - total)
+        if (read <= 0) break
+        total += read
+    }
+    if (total > maxBytes) {
+        throw UpdateDownloadException(
+            reason = UpdateDownloadErrorReason.INVALID_RESPONSE,
+            message = "Ukuran berkas checksum melebihi batas aman.",
+        )
+    }
+    return String(buffer, 0, total, StandardCharsets.UTF_8)
 }
