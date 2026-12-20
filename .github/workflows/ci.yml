@@ -178,7 +178,7 @@ jobs:
           if failed_stage:
               sid, slabel, _, log_name = failed_stage
               log_path = os.path.join(os.environ["CI_LOG_DIR"], log_name)
-              log_text = open(log_path, encoding="utf-8", errors="replace").splitlines() if os.path.exists(log_path) else []
+              log_text = open(log_path, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(log_path) else []
               if sid == "ktlint":
                   hits = [l for l in log_text if re.search(r"(\.kts?:|ktlint|Execution failed|FAILURE:)", l)]
                   snippet_lines = hits[:35] or log_text[-35:]

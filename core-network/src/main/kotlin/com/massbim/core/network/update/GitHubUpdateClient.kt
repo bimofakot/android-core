@@ -518,7 +518,10 @@ public object GitHubUpdateClient {
                 }
                 output.write(buffer, 0, read)
                 if (contentLength > 0L) {
-                    val percent = ((downloadedBytes * FULL_PROGRESS_PERCENT.toLong()) / contentLength).toInt().coerceIn(0, FULL_PROGRESS_PERCENT)
+                    val percent =
+                        ((downloadedBytes * FULL_PROGRESS_PERCENT.toLong()) / contentLength)
+                            .toInt()
+                            .coerceIn(0, FULL_PROGRESS_PERCENT)
                     if (percent != lastReportedPercent) {
                         lastReportedPercent = percent
                         onProgressPercent(percent)
