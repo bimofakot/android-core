@@ -9,6 +9,7 @@ junit = "4.13.2"
 activityCompose = "1.13.0"
 androidxCore = "1.20.0"
 exifinterface = "1.4.2"
+robolectric = "4.18.1"
 
 # SDK
 minSdk = "26"
@@ -27,6 +28,9 @@ androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "u
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "agp" }
