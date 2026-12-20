@@ -1,4 +1,5 @@
 name: CI
+
 on:
   push:
     branches:
@@ -7,60 +8,74 @@ on:
     branches:
       - main
   workflow_dispatch:
+
 permissions:
   contents: read
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     name: Lint, Test & Build Sample
     runs-on: ubuntu-latest
     timeout-minutes: 20
+
     steps:
       - name: Checkout repositori
         uses: actions/checkout@v7
+
       - name: Validasi Gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
+
       - name: Setup JDK 17 (Temurin)
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           add-job-summary: on-failure
+
       - name: Beri izin eksekusi gradlew & siapkan folder log
         run: |
           chmod +x ./gradlew
           mkdir -p "$RUNNER_TEMP/ci-logs"
+
       # --- Fail-fast sequential checks ---
       - name: Cek formatting (ktlintCheck)
         id: ktlint
         run: |
           set -o pipefail
           ./gradlew ktlintCheck --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/ktlint.log"
+
       - name: Analisis statis (detekt)
         id: detekt
         run: |
           set -o pipefail
           ./gradlew detekt --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/detekt.log"
+
       - name: Jalankan Unit Test semua modul
         id: unit-tests
         run: |
           set -o pipefail
           ./gradlew :core-common:testDebugUnitTest :core-network:testDebugUnitTest :core-ui:testDebugUnitTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/unit-tests.log"
+
       - name: Build Sample Debug APK
         id: sample-debug
         run: |
           set -o pipefail
           ./gradlew :sample:assembleDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/sample-debug.log"
+
       - name: Build Sample Release APK (R8)
         id: sample-release
         run: |
           set -o pipefail
           ./gradlew :sample:assembleRelease --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/sample-release.log"
+
       # --- Summary Saat Hijau ---
       - name: Ringkasan CI (Hijau)
         if: success()
@@ -71,6 +86,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import glob, os, xml.etree.ElementTree as ET
+
           def read_junit(mod):
               files = sorted(glob.glob(f"{mod}/build/test-results/**/TEST-*.xml", recursive=True))
               if not files:
@@ -86,12 +102,14 @@ jobs:
                       skipped += int(s.attrib.get("skipped", 0))
               passed = total - failures - errors - skipped
               return total, passed, skipped
+
           def apk_info(pattern):
               apks = sorted(glob.glob(pattern, recursive=True))
               if not apks:
                   return "APK dibuat"
               size_mb = os.path.getsize(apks[0]) / (1024 * 1024)
               return f"`{os.path.basename(apks[0])}` ({size_mb:.2f} MB)"
+
           lines = [
               f"## ✅ CI Hijau — `{os.environ['REF_NAME']}`",
               f"- **Trigger:** `{os.environ['EVENT_NAME']}` | **Commit:** `{os.environ['SHORT_SHA'][:7]}`",
@@ -112,9 +130,11 @@ jobs:
               lines.append(f"| `:{mod}:testDebugUnitTest` | ✅ Lulus | {detail} |")
           lines.append(f"| `:sample:assembleDebug` | ✅ Lulus | {apk_info('sample/build/outputs/apk/debug/*.apk')} |")
           lines.append(f"| `:sample:assembleRelease` | ✅ Lulus | {apk_info('sample/build/outputs/apk/release/*.apk')} |")
+
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
           PY
+
       # --- Summary Saat Merah ---
       - name: Ringkasan CI & Panduan Debug (Gagal)
         if: failure()
@@ -132,6 +152,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import glob, os, re, xml.etree.ElementTree as ET
+
           stages = [
               ("ktlint", "ktlintCheck", os.environ["STEP_KTLINT"], "ktlint.log"),
               ("detekt", "detekt", os.environ["STEP_DETEKT"], "detekt.log"),
@@ -141,6 +162,7 @@ jobs:
           ]
           badge = {"success": "✅ Lulus", "failure": "❌ Gagal", "skipped": "⏭️ Dilewati (fail-fast)", "cancelled": "⚪ Dibatalkan"}
           failed_stage = next((s for s in stages if s[2] == "failure"), None)
+
           lines = [
               f"## ❌ CI Gagal — `{os.environ['REF_NAME']}`",
               f"- **Trigger:** `{os.environ['EVENT_NAME']}` | **Run:** [Lihat log lengkap]({os.environ['RUN_URL']})",
@@ -150,6 +172,7 @@ jobs:
           ]
           for _, label, outcome, _ in stages:
               lines.append(f"| `{label}` | {badge.get(outcome, outcome)} |")
+
           snippet_lines = []
           local_cmds = []
           if failed_stage:
@@ -215,6 +238,7 @@ jobs:
           else:
               slabel = "Tidak diketahui (setup/infra)"
               local_cmds = ["# Cek log step setup di GitHub Actions."]
+
           trimmed_snippet = "\n".join(snippet_lines[:40]) if snippet_lines else "(Cuplikan error tidak ditemukan, cek artifact atau log CI)"
           lines.extend([
               "",
@@ -237,9 +261,11 @@ jobs:
               trimmed_snippet,
               "```",
           ])
+
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
           PY
+
       - name: Upload log & laporan saat gagal
         if: failure()
         uses: actions/upload-artifact@v7
