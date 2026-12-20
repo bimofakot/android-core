@@ -1,8 +1,5 @@
 <?xml version="1.0" ?>
 <SmellBaseline>
   <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>ComplexCondition:MainActivity.kt:MainActivity$repo.hashCode() == 0 &amp;&amp; hasUpdate &amp;&amp; hashMatch != null &amp;&amp; updateConfig.latestReleaseUrl.isNotEmpty()</ID>
-    <ID>TooGenericExceptionThrown:MainActivity.kt:throw RuntimeException("Simulasi crash dari Android Core Sample")</ID>
-  </CurrentIssues>
+  <CurrentIssues/>
 </SmellBaseline>

@@ -91,6 +91,9 @@ public object CloudflareWorkerBugReportTransport : BugReportTransport {
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 12_000
     private const val MAX_PAYLOAD_BYTES = 2 * 1024 * 1024
+    private const val HTTP_SUCCESS_MIN = 200
+    private const val HTTP_SUCCESS_MAX = 299
+    private const val MAX_RESPONSE_BODY_LENGTH = 500
 
     override fun submitJson(
         endpointUrl: String,
@@ -125,9 +128,9 @@ public object CloudflareWorkerBugReportTransport : BugReportTransport {
                 out.flush()
             }
             val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val stream = if (code in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) conn.inputStream else conn.errorStream
             val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            code to responseText.take(500)
+            code to responseText.take(MAX_RESPONSE_BODY_LENGTH)
         } finally {
             conn.disconnect()
         }
@@ -158,67 +161,15 @@ public class BugReportRepository(
             try {
                 if (!uploadTempDir.exists()) uploadTempDir.mkdirs()
 
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    BitmapFactory.decodeStream(input, null, bounds)
-                }
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-
-                var sampleSize = 1
-                while ((bounds.outWidth / sampleSize) > MAX_DIMENSION_PX * 2 ||
-                    (bounds.outHeight / sampleSize) > MAX_DIMENSION_PX * 2
-                ) {
-                    sampleSize *= 2
-                }
-
-                val decodeOpts =
-                    BitmapFactory.Options().apply {
-                        inSampleSize = sampleSize
-                        inPreferredConfig = Bitmap.Config.RGB_565
-                    }
-                val decoded =
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        BitmapFactory.decodeStream(input, null, decodeOpts)
-                    } ?: return@withContext null
-
-                val exifRotationDeg =
-                    try {
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            val exif = ExifInterface(input)
-                            when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                                else -> 0f
-                            }
-                        } ?: 0f
-                    } catch (_: Throwable) {
-                        0f
-                    }
-
+                val decoded = decodeSampledBitmap(context, uri) ?: return@withContext null
+                val exifRotationDeg = readExifRotationDegrees(context, uri)
                 val workingBitmap = scaleAndOrientBitmap(decoded, exifRotationDeg)
                 if (workingBitmap !== decoded && !decoded.isRecycled) {
                     decoded.recycle()
                 }
 
                 try {
-                    val compressedBytes = compressToMaxBytes(workingBitmap, MAX_IMAGE_BYTES)
-                    val outFile = File(uploadTempDir, "bug_${UUID.randomUUID().toString().take(8)}.jpg")
-                    FileOutputStream(outFile).use { fos ->
-                        fos.write(compressedBytes)
-                        fos.flush()
-                    }
-                    CompressedBugAttachment(
-                        id = outFile.name,
-                        file = outFile,
-                        displayName =
-                            displayNameHint.ifBlank { outFile.name }.let {
-                                if (it.endsWith(".jpg", true) || it.endsWith(".jpeg", true)) it else "$it.jpg"
-                            },
-                        sizeBytes = outFile.length(),
-                        widthPx = workingBitmap.width,
-                        heightPx = workingBitmap.height,
-                    )
+                    writeCompressedAttachment(workingBitmap, displayNameHint)
                 } finally {
                     if (!workingBitmap.isRecycled) workingBitmap.recycle()
                 }
@@ -226,6 +177,81 @@ public class BugReportRepository(
                 null
             }
         }
+
+    private fun decodeSampledBitmap(
+        context: Context,
+        uri: Uri,
+    ): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, bounds)
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        val decodeOpts =
+            BitmapFactory.Options().apply {
+                inSampleSize = calculateSampleSize(bounds.outWidth, bounds.outHeight)
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+        return context.contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, decodeOpts)
+        }
+    }
+
+    private fun calculateSampleSize(
+        width: Int,
+        height: Int,
+    ): Int {
+        var sampleSize = 1
+        while ((width / sampleSize) > MAX_DIMENSION_PX * 2 ||
+            (height / sampleSize) > MAX_DIMENSION_PX * 2
+        ) {
+            sampleSize *= 2
+        }
+        return sampleSize
+    }
+
+    private fun readExifRotationDegrees(
+        context: Context,
+        uri: Uri,
+    ): Float =
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val exif = ExifInterface(input)
+                when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> EXIF_ROTATE_90
+                    ExifInterface.ORIENTATION_ROTATE_180 -> EXIF_ROTATE_180
+                    ExifInterface.ORIENTATION_ROTATE_270 -> EXIF_ROTATE_270
+                    else -> 0f
+                }
+            } ?: 0f
+        } catch (_: Throwable) {
+            0f
+        }
+
+    private fun writeCompressedAttachment(
+        workingBitmap: Bitmap,
+        displayNameHint: String,
+    ): CompressedBugAttachment {
+        val compressedBytes = compressToMaxBytes(workingBitmap, MAX_IMAGE_BYTES)
+        val outFile = File(uploadTempDir, "bug_${UUID.randomUUID().toString().take(UUID_PREFIX_LENGTH)}.jpg")
+        FileOutputStream(outFile).use { fos ->
+            fos.write(compressedBytes)
+            fos.flush()
+        }
+        val displayName =
+            displayNameHint.ifBlank { outFile.name }.let {
+                if (it.endsWith(".jpg", true) || it.endsWith(".jpeg", true)) it else "$it.jpg"
+            }
+        return CompressedBugAttachment(
+            id = outFile.name,
+            file = outFile,
+            displayName = displayName,
+            sizeBytes = outFile.length(),
+            widthPx = workingBitmap.width,
+            heightPx = workingBitmap.height,
+        )
+    }
 
     public fun cleanupAttachments(attachments: List<CompressedBugAttachment>) {
         attachments.forEach { att ->
@@ -278,25 +304,7 @@ public class BugReportRepository(
                         headers = headers,
                         jsonBody = jsonBody,
                     )
-                when (code) {
-                    in 200..299 ->
-                        BugReportSubmitOutcome.Sent(
-                            serverMessage = "Laporan berhasil dikirim ke tim ${config.appName}. Terima kasih atas masukan Anda!",
-                        )
-                    429 ->
-                        BugReportSubmitOutcome.Failed(
-                            message = "Terlalu banyak pengiriman beruntun. Mohon tunggu sebentar sebelum mengirim ulang.",
-                            recommendEmailFallback = true,
-                        )
-                    else ->
-                        BugReportSubmitOutcome.Failed(
-                            message =
-                                "Server pelaporan merespons HTTP $code" +
-                                    "${if (body.isNotBlank()) " ($body)" else ""}. " +
-                                    "Anda dapat mengirim lewat aplikasi email.",
-                            recommendEmailFallback = true,
-                        )
-                }
+                mapSubmitResponse(code, body)
             } catch (e: IOException) {
                 BugReportSubmitOutcome.Failed(
                     message =
@@ -318,6 +326,30 @@ public class BugReportRepository(
             }
         }
 
+    private fun mapSubmitResponse(
+        code: Int,
+        body: String,
+    ): BugReportSubmitOutcome =
+        when (code) {
+            in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX ->
+                BugReportSubmitOutcome.Sent(
+                    serverMessage = "Laporan berhasil dikirim ke tim ${config.appName}. Terima kasih atas masukan Anda!",
+                )
+            HTTP_TOO_MANY_REQUESTS ->
+                BugReportSubmitOutcome.Failed(
+                    message = "Terlalu banyak pengiriman beruntun. Mohon tunggu sebentar sebelum mengirim ulang.",
+                    recommendEmailFallback = true,
+                )
+            else ->
+                BugReportSubmitOutcome.Failed(
+                    message =
+                        "Server pelaporan merespons HTTP $code" +
+                            "${if (body.isNotBlank()) " ($body)" else ""}. " +
+                            "Anda dapat mengirim lewat aplikasi email.",
+                    recommendEmailFallback = true,
+                )
+        }
+
     public companion object {
         public const val MIN_WORDS: Int = 10
         public const val COOLDOWN_MILLIS: Long = 60_000L
@@ -325,6 +357,25 @@ public class BugReportRepository(
         public const val MAX_DIMENSION_PX: Int = 1080
         public const val MAX_IMAGE_BYTES: Int = 500 * 1024
         private const val UPLOAD_FOLDER = "bug_report_uploads"
+        private const val HTTP_SUCCESS_MIN = 200
+        private const val HTTP_SUCCESS_MAX = 299
+        private const val HTTP_TOO_MANY_REQUESTS = 429
+        private const val MILLIS_PER_SECOND = 1_000L
+        private const val ROUND_UP_SECOND_OFFSET_MS = 999L
+        private const val UUID_PREFIX_LENGTH = 8
+        private const val EXIF_ROTATE_90 = 90f
+        private const val EXIF_ROTATE_180 = 180f
+        private const val EXIF_ROTATE_270 = 270f
+        private const val MAX_APP_NAME_LENGTH = 40
+        private const val MAX_CATEGORY_LENGTH = 60
+        private const val MAX_MESSAGE_LENGTH = 4_000
+        private const val MAX_REPLY_EMAIL_LENGTH = 120
+        private const val MAX_DIAGNOSTICS_LENGTH = 2_000
+        private const val MAX_CRASH_LOG_LENGTH = 8_000
+        private const val MIN_JPEG_QUALITY = 45
+        private const val JPEG_QUALITY_STEP = 12
+        private const val MIN_DOWNSCALE_EDGE_PX = 640
+        private const val RESCALED_JPEG_QUALITY = 75
 
         private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
@@ -342,7 +393,7 @@ public class BugReportRepository(
             val elapsed = nowMillis - lastSentAtMillis
             if (elapsed < 0L || elapsed >= COOLDOWN_MILLIS) return 0
             val remainingMs = COOLDOWN_MILLIS - elapsed
-            return ((remainingMs + 999L) / 1000L).toInt()
+            return ((remainingMs + ROUND_UP_SECOND_OFFSET_MS) / MILLIS_PER_SECOND).toInt()
         }
 
         public fun validateReportInput(
@@ -401,22 +452,22 @@ public class BugReportRepository(
 
             return JSONObject()
                 .apply {
-                    put("appName", config.appName.take(40))
+                    put("appName", config.appName.take(MAX_APP_NAME_LENGTH))
                     put("appVersion", request.versionName.trim())
                     put("versionCode", request.versionCode)
-                    put("category", request.categoryLabel.ifBlank { "Kendala Umum" }.take(60))
-                    put("message", request.message.trim().take(4000))
-                    put("replyEmail", request.replyEmail.trim().take(120))
+                    put("category", request.categoryLabel.ifBlank { "Kendala Umum" }.take(MAX_CATEGORY_LENGTH))
+                    put("message", request.message.trim().take(MAX_MESSAGE_LENGTH))
+                    put("replyEmail", request.replyEmail.trim().take(MAX_REPLY_EMAIL_LENGTH))
                     put(
                         "deviceInfo",
                         if (request.includeDiagnostics) {
-                            request.diagnosticsSummary.trim().take(2000)
+                            request.diagnosticsSummary.trim().take(MAX_DIAGNOSTICS_LENGTH)
                         } else {
                             "Tidak disertakan"
                         },
                     )
                     if (request.includeCrashLog && !request.crashLogText.isNullOrBlank()) {
-                        put("crashLog", request.crashLogText.trim().take(8000))
+                        put("crashLog", request.crashLogText.trim().take(MAX_CRASH_LOG_LENGTH))
                     }
                     if (attachmentsArray.length() > 0) {
                         put("attachments", attachmentsArray)
@@ -520,15 +571,15 @@ public class BugReportRepository(
                     if (working !== bitmap && !working.isRecycled) working.recycle()
                     return baos.toByteArray()
                 }
-                if (quality > 45) {
-                    quality -= 12
-                } else if (max(working.width, working.height) > 640) {
+                if (quality > MIN_JPEG_QUALITY) {
+                    quality -= JPEG_QUALITY_STEP
+                } else if (max(working.width, working.height) > MIN_DOWNSCALE_EDGE_PX) {
                     val newW = (working.width * 0.78f).roundToInt().coerceAtLeast(320)
                     val newH = (working.height * 0.78f).roundToInt().coerceAtLeast(320)
                     val scaled = Bitmap.createScaledBitmap(working, newW, newH, true)
                     if (working !== bitmap && !working.isRecycled) working.recycle()
                     working = scaled
-                    quality = 75
+                    quality = RESCALED_JPEG_QUALITY
                 } else {
                     if (working !== bitmap && !working.isRecycled) working.recycle()
                     return baos.toByteArray()

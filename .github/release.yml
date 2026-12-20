@@ -1,0 +1,32 @@
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+      - ignore-for-release
+  categories:
+    - title: Added
+      labels:
+        - enhancement
+        - feature
+        - added
+    - title: Changed
+      labels:
+        - changed
+        - refactor
+        - breaking
+    - title: Fixed
+      labels:
+        - bug
+        - fix
+        - fixed
+    - title: Maintenance & Documentation
+      labels:
+        - pemeliharaan
+        - documentation
+        - docs
+        - chore
+        - ci
+        - dependencies
+    - title: Other Changes
+      labels:
+        - "*"

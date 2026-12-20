@@ -16,6 +16,7 @@ Panduan kerja untuk seluruh agen coding di repositori `bimofakot/android-core` (
 ./gradlew publishToMavenLocal
 ```
 - Di Windows PowerShell gunakan `.\gradlew` dengan `JAVA_HOME` JDK 17. Jika RAM terbatas, jalankan `.\gradlew --stop` setelah selesai.
+- **PC lokal RAM terbatas (~8 GB):** Jangan wajibkan menjalankan full build atau `:sample:assembleRelease` secara lokal. Verifikasi penuh dilakukan via commit & push ke branch PR melalui GitHub Actions (`.github/workflows/ci.yml`). Jika CI gagal, gunakan blok `📋 Konteks Ringkas (Siap Copy-Paste ke Agent)` dari Job Summary GitHub Actions. Daftar perintah `./gradlew` di atas tetap dipertahankan sebagai referensi CI dan pengecekan selektif.
 - Toolchain: AGP 9+ memakai **Built-in Kotlin** (jangan pasang `org.jetbrains.kotlin.android` / `kotlin-android`). Versi dependency terpusat di `gradle/libs.versions.toml` dan `version` di `subprojects` root `build.gradle.kts`.
 
 ## 2. Module Boundaries & Dependency Rules
@@ -36,7 +37,7 @@ Panduan kerja untuk seluruh agen coding di repositori `bimofakot/android-core` (
 - **Linter:** `.editorconfig` mengecualikan `@Composable` dari aturan penamaan fungsi ktlint. Jangan matikan Detekt global atau memakai `@Suppress` massal.
 
 ## 4. Hard Constraints (Do Not / Ask First)
-- **Perlu izin user sebelum:** Mengubah kontrak/signature API publik, mengubah `gradle/libs.versions.toml` atau dependensi modul, membuat modul baru, mengubah aturan/threshold Detekt, atau menjalankan `git push` / membuat tag rilis.
+- **Perlu izin user sebelum:** Mengubah kontrak/signature API publik, mengubah `gradle/libs.versions.toml` atau dependensi modul, membuat modul baru, mengubah aturan/threshold Detekt, atau menjalankan `git push` ke `main` / membuat tag rilis. (`git push` ke branch kerja/PR untuk memicu verifikasi CI diperbolehkan jika menjadi bagian dari instruksi tugas.)
 - **Dilarang keras:**
   - Membuat `.github/workflows/release.yml` (rilis Git tag `vX.Y.Z` & GitHub Release dibuat manual dari `main`).
   - Menimpa/memindahkan tag rilis yang sudah terbit atau backfill `v0.1.0`–`v0.4.0` ke GitHub Packages.

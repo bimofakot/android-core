@@ -1,12 +1,5 @@
 <?xml version="1.0" ?>
 <SmellBaseline>
   <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>CyclomaticComplexMethod:BugReportForm.kt:@OptIn(ExperimentalLayoutApi::class) @Composable public fun BugReportForm</ID>
-    <ID>CyclomaticComplexMethod:UpdateAvailableSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable public fun UpdateAvailableSheet</ID>
-    <ID>MagicNumber:ChangelogScreen.kt:3</ID>
-    <ID>MatchingDeclarationName:Color.kt:MassbimSemanticColors</ID>
-    <ID>MatchingDeclarationName:MassbimTheme.kt:ThemeMode</ID>
-    <ID>MatchingDeclarationName:UpdateAvailableSheet.kt:UpdatePromptState</ID>
-  </CurrentIssues>
+  <CurrentIssues/>
 </SmellBaseline>

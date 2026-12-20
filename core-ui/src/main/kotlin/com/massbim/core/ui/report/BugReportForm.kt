@@ -118,54 +118,18 @@ public fun BugReportForm(
             )
 
             if (state.hasPendingCrashReport) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.WarningAmber,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                        )
-                        Text(
-                            text = stringResource(R.string.massbim_bug_include_crash),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(
-                            checked = state.includeCrashLog,
-                            onCheckedChange = onIncludeCrashLogChange,
-                        )
-                    }
-                }
+                CrashLogWarningBanner(
+                    includeCrashLog = state.includeCrashLog,
+                    onIncludeCrashLogChange = onIncludeCrashLogChange,
+                )
             }
 
             if (state.categories.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.massbim_bug_category_label),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                CategoryChipsSection(
+                    categories = state.categories,
+                    selectedCategoryId = state.selectedCategoryId,
+                    onCategorySelected = onCategorySelected,
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    state.categories.forEach { category ->
-                        FilterChip(
-                            selected = state.selectedCategoryId == category.id,
-                            onClick = { onCategorySelected(category.id) },
-                            label = { Text(text = category.label) },
-                            modifier = Modifier.heightIn(min = accessibility.minTouchTarget),
-                        )
-                    }
-                }
             }
 
             OutlinedTextField(
@@ -242,47 +206,10 @@ public fun BugReportForm(
             }
 
             if (state.attachments.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.attachments.forEach { attachment ->
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = attachment.displayName,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    Text(
-                                        text = attachment.subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                IconButton(onClick = { onRemoveAttachmentClick(attachment.id) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Close,
-                                        contentDescription =
-                                            stringResource(
-                                                R.string.massbim_bug_remove_photo_cd,
-                                                attachment.displayName,
-                                            ),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                AttachmentsListSection(
+                    attachments = state.attachments,
+                    onRemoveAttachmentClick = onRemoveAttachmentClick,
+                )
             }
 
             Surface(
@@ -310,83 +237,16 @@ public fun BugReportForm(
                 }
             }
 
-            AnimatedVisibility(visible = !state.successMessage.isNullOrBlank()) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = semantic.successContainer,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
-                            contentDescription = null,
-                            tint = semantic.onSuccessContainer,
-                        )
-                        Text(
-                            text = state.successMessage.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = semantic.onSuccessContainer,
-                        )
-                    }
-                }
-            }
+            StatusBannerSection(
+                state = state,
+                onEmailFallbackClick = onEmailFallbackClick,
+            )
 
-            AnimatedVisibility(visible = !state.errorMessage.isNullOrBlank()) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = state.errorMessage.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                        )
-                        if (state.showEmailFallback && onEmailFallbackClick != null) {
-                            OutlinedButton(
-                                onClick = onEmailFallbackClick,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = accessibility.minTouchTarget),
-                            ) {
-                                Icon(Icons.Outlined.Email, contentDescription = null)
-                                Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
-                                Text(text = stringResource(R.string.massbim_bug_email_fallback))
-                            }
-                        }
-                    }
-                }
-            }
-
-            Button(
-                onClick = onSubmitClick,
-                enabled = !state.isSubmitting && state.cooldownRemainingSec == 0,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = accessibility.minTouchTarget),
-            ) {
-                if (state.isSubmitting) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
-                    Text(text = stringResource(R.string.massbim_bug_submitting))
-                } else if (state.cooldownRemainingSec > 0) {
-                    Text(text = stringResource(R.string.massbim_bug_cooldown, state.cooldownRemainingSec))
-                } else {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
-                    Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
-                    Text(text = stringResource(R.string.massbim_action_send_report))
-                }
-            }
+            SubmitReportButton(
+                isSubmitting = state.isSubmitting,
+                cooldownRemainingSec = state.cooldownRemainingSec,
+                onSubmitClick = onSubmitClick,
+            )
 
             if (onEmailFallbackClick != null) {
                 OutlinedButton(
@@ -401,6 +261,211 @@ public fun BugReportForm(
                     Text(text = stringResource(R.string.massbim_bug_email_fallback))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CrashLogWarningBanner(
+    includeCrashLog: Boolean,
+    onIncludeCrashLogChange: (Boolean) -> Unit,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.WarningAmber,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Text(
+                text = stringResource(R.string.massbim_bug_include_crash),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = includeCrashLog,
+                onCheckedChange = onIncludeCrashLogChange,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CategoryChipsSection(
+    categories: List<BugReportCategoryOption>,
+    selectedCategoryId: String,
+    onCategorySelected: (String) -> Unit,
+) {
+    val accessibility = LocalAccessibilityConfig.current
+    Text(
+        text = stringResource(R.string.massbim_bug_category_label),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        categories.forEach { category ->
+            FilterChip(
+                selected = selectedCategoryId == category.id,
+                onClick = { onCategorySelected(category.id) },
+                label = { Text(text = category.label) },
+                modifier = Modifier.heightIn(min = accessibility.minTouchTarget),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AttachmentsListSection(
+    attachments: List<BugReportAttachmentItem>,
+    onRemoveAttachmentClick: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        attachments.forEach { attachment ->
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = attachment.displayName,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = attachment.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { onRemoveAttachmentClick(attachment.id) }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription =
+                                stringResource(
+                                    R.string.massbim_bug_remove_photo_cd,
+                                    attachment.displayName,
+                                ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusBannerSection(
+    state: BugReportFormState,
+    onEmailFallbackClick: (() -> Unit)?,
+) {
+    val accessibility = LocalAccessibilityConfig.current
+    val semantic = LocalMassbimSemanticColors.current
+
+    AnimatedVisibility(visible = !state.successMessage.isNullOrBlank()) {
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = semantic.successContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    tint = semantic.onSuccessContainer,
+                )
+                Text(
+                    text = state.successMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = semantic.onSuccessContainer,
+                )
+            }
+        }
+    }
+
+    AnimatedVisibility(visible = !state.errorMessage.isNullOrBlank()) {
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.errorContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = state.errorMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                if (state.showEmailFallback && onEmailFallbackClick != null) {
+                    OutlinedButton(
+                        onClick = onEmailFallbackClick,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = accessibility.minTouchTarget),
+                    ) {
+                        Icon(Icons.Outlined.Email, contentDescription = null)
+                        Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+                        Text(text = stringResource(R.string.massbim_bug_email_fallback))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubmitReportButton(
+    isSubmitting: Boolean,
+    cooldownRemainingSec: Int,
+    onSubmitClick: () -> Unit,
+) {
+    val accessibility = LocalAccessibilityConfig.current
+    Button(
+        onClick = onSubmitClick,
+        enabled = !isSubmitting && cooldownRemainingSec == 0,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = accessibility.minTouchTarget),
+    ) {
+        if (isSubmitting) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+            Text(text = stringResource(R.string.massbim_bug_submitting))
+        } else if (cooldownRemainingSec > 0) {
+            Text(text = stringResource(R.string.massbim_bug_cooldown, cooldownRemainingSec))
+        } else {
+            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
+            Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+            Text(text = stringResource(R.string.massbim_action_send_report))
         }
     }
 }

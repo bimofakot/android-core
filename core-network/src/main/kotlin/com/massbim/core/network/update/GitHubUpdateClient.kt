@@ -4,10 +4,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.MalformedURLException
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.Locale
@@ -77,6 +81,9 @@ public object GitHubUpdateClient {
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 15_000
     private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
+    private const val DOWNLOAD_BUFFER_BYTES = 16_384
+    private const val FULL_PROGRESS_PERCENT = 100
+    private const val HTTP_TOO_MANY_REQUESTS = 429
     private const val MAX_CHECKSUM_BYTES = 256L * 1024L
     private const val MAX_APK_BYTES = 250L * 1024L * 1024L
 
@@ -102,24 +109,21 @@ public object GitHubUpdateClient {
                     cachedReleaseJson = cachedReleaseJson,
                 )
 
-            val resolved =
-                if (firstAttempt is RetryWithoutEtag) {
-                    when (
-                        val fresh =
-                            executeLatestReleaseRequest(
-                                config = config,
-                                etagToSend = null,
-                                cachedReleaseJson = null,
-                            )
-                    ) {
-                        is DirectResult -> fresh.result
-                        is RetryWithoutEtag -> GitHubReleaseCheckResult.NetworkError("Data rilis cache tidak lengkap.")
-                    }
-                } else {
-                    (firstAttempt as DirectResult).result
+            if (firstAttempt is RetryWithoutEtag) {
+                when (
+                    val fresh =
+                        executeLatestReleaseRequest(
+                            config = config,
+                            etagToSend = null,
+                            cachedReleaseJson = null,
+                        )
+                ) {
+                    is DirectResult -> fresh.result
+                    is RetryWithoutEtag -> GitHubReleaseCheckResult.NetworkError("Data rilis cache tidak lengkap.")
                 }
-
-            resolved
+            } else {
+                (firstAttempt as DirectResult).result
+            }
         }
 
     private sealed interface InternalRequestOutcome
@@ -130,6 +134,13 @@ public object GitHubUpdateClient {
 
     private data object RetryWithoutEtag : InternalRequestOutcome
 
+    private data class ParsedReleaseAssets(
+        val apkName: String,
+        val apkDownloadUrl: String,
+        val apkSizeBytes: Long,
+        val sha256SumsUrl: String,
+    )
+
     private fun executeLatestReleaseRequest(
         config: GitHubUpdateConfig,
         etagToSend: String?,
@@ -137,9 +148,8 @@ public object GitHubUpdateClient {
     ): InternalRequestOutcome {
         var connection: HttpURLConnection? = null
         return try {
-            val url = URL(config.latestReleaseUrl)
             connection =
-                (url.openConnection() as HttpURLConnection).apply {
+                (URL(config.latestReleaseUrl).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = CONNECT_TIMEOUT_MS
                     readTimeout = READ_TIMEOUT_MS
@@ -150,73 +160,43 @@ public object GitHubUpdateClient {
                         setRequestProperty("If-None-Match", etagToSend)
                     }
                 }
-
-            val statusCode = connection.responseCode
-            when (statusCode) {
+            when (val statusCode = connection.responseCode) {
                 HttpURLConnection.HTTP_NOT_MODIFIED -> {
-                    if (cachedReleaseJson.isNullOrBlank()) {
+                    val parsed = parseReleaseJson(cachedReleaseJson.orEmpty(), config)
+                    if (parsed == null) {
                         RetryWithoutEtag
                     } else {
-                        val parsed = parseReleaseJson(cachedReleaseJson, config)
-                        if (parsed == null) {
-                            RetryWithoutEtag
-                        } else {
-                            DirectResult(
-                                GitHubReleaseCheckResult.NotModified(
-                                    release = parsed,
-                                    etag = etagToSend,
-                                ),
-                            )
-                        }
+                        DirectResult(GitHubReleaseCheckResult.NotModified(release = parsed, etag = etagToSend))
                     }
                 }
-
                 HttpURLConnection.HTTP_OK -> {
-                    val responseBody =
-                        connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use {
-                            it.readText()
-                        }
-                    val responseEtag = connection.getHeaderField("ETag")?.takeIf { it.isNotBlank() }
+                    val responseBody = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
                     val parsed = parseReleaseJson(responseBody, config)
-                    if (parsed == null) {
-                        DirectResult(
+                    val outcome =
+                        if (parsed == null) {
                             GitHubReleaseCheckResult.IncompleteRelease(
                                 "Rilis GitHub belum menyertakan aset APK (${config.apkNamePrefix}*.apk) atau ${config.sha256SumsFileName}.",
-                            ),
-                        )
-                    } else {
-                        DirectResult(
+                            )
+                        } else {
                             GitHubReleaseCheckResult.Fetched(
                                 release = parsed,
                                 rawJson = responseBody,
-                                etag = responseEtag,
-                            ),
-                        )
-                    }
+                                etag = connection.getHeaderField("ETag")?.ifBlank { null },
+                            )
+                        }
+                    DirectResult(outcome)
                 }
-
-                HttpURLConnection.HTTP_FORBIDDEN, 429 -> {
+                HttpURLConnection.HTTP_FORBIDDEN, HTTP_TOO_MANY_REQUESTS -> {
                     DirectResult(fetchVersionJsonFallback(config))
                 }
-
                 else -> {
-                    DirectResult(
-                        GitHubReleaseCheckResult.NetworkError("GitHub API merespons kode HTTP $statusCode."),
-                    )
+                    DirectResult(GitHubReleaseCheckResult.NetworkError("GitHub API merespons kode HTTP $statusCode."))
                 }
             }
         } catch (io: IOException) {
-            DirectResult(
-                GitHubReleaseCheckResult.NetworkError(
-                    io.localizedMessage ?: "Tidak dapat terhubung ke GitHub.",
-                ),
-            )
-        } catch (throwable: Throwable) {
-            DirectResult(
-                GitHubReleaseCheckResult.NetworkError(
-                    throwable.localizedMessage ?: "Gagal memeriksa pembaruan.",
-                ),
-            )
+            DirectResult(GitHubReleaseCheckResult.NetworkError(io.localizedMessage ?: "Tidak dapat terhubung ke GitHub."))
+        } catch (sec: SecurityException) {
+            DirectResult(GitHubReleaseCheckResult.NetworkError(sec.localizedMessage ?: "Akses jaringan ditolak."))
         } finally {
             connection?.disconnect()
         }
@@ -225,9 +205,8 @@ public object GitHubUpdateClient {
     private fun fetchVersionJsonFallback(config: GitHubUpdateConfig): GitHubReleaseCheckResult {
         var connection: HttpURLConnection? = null
         return try {
-            val url = URL(config.latestVersionJsonUrl)
             connection =
-                (url.openConnection() as HttpURLConnection).apply {
+                (URL(config.latestVersionJsonUrl).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = CONNECT_TIMEOUT_MS
                     readTimeout = READ_TIMEOUT_MS
@@ -237,25 +216,24 @@ public object GitHubUpdateClient {
                 }
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) {
-                return GitHubReleaseCheckResult.NetworkError(
+                GitHubReleaseCheckResult.NetworkError(
                     "GitHub API terkena batas dan cadangan version.json gagal (HTTP $code).",
                 )
+            } else {
+                val body = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                val parsed = parseVersionJsonFallback(body, config)
+                if (parsed == null) {
+                    GitHubReleaseCheckResult.IncompleteRelease("Format cadangan version.json tidak lengkap.")
+                } else {
+                    GitHubReleaseCheckResult.Fetched(release = parsed, rawJson = body, etag = null)
+                }
             }
-            val body = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-            val parsed =
-                parseVersionJsonFallback(body, config)
-                    ?: return GitHubReleaseCheckResult.IncompleteRelease(
-                        "Format cadangan version.json tidak lengkap.",
-                    )
-            GitHubReleaseCheckResult.Fetched(
-                release = parsed,
-                rawJson = body,
-                etag = null,
-            )
-        } catch (throwable: Throwable) {
-            GitHubReleaseCheckResult.NetworkError(
-                throwable.localizedMessage ?: "Gagal memuat cadangan version.json.",
-            )
+        } catch (io: IOException) {
+            GitHubReleaseCheckResult.NetworkError(io.localizedMessage ?: "Gagal memuat cadangan version.json.")
+        } catch (sec: SecurityException) {
+            GitHubReleaseCheckResult.NetworkError(sec.localizedMessage ?: "Akses jaringan ditolak.")
+        } catch (arg: IllegalArgumentException) {
+            GitHubReleaseCheckResult.NetworkError(arg.localizedMessage ?: "URL version.json tidak valid.")
         } finally {
             connection?.disconnect()
         }
@@ -296,7 +274,9 @@ public object GitHubUpdateClient {
                         "https://github.com/${config.owner.trim()}/${config.repo.trim()}/releases/latest/download/${config.sha256SumsFileName.trim()}"
                     }.trim()
 
-            if (versionTag.isBlank() || apkName.isBlank() || !isAllowedHttpsUrl(apkDownloadUrl) || !isAllowedHttpsUrl(sha256SumsUrl)) {
+            val hasRequiredFields = versionTag.isNotBlank() && apkName.isNotBlank()
+            val hasAllowedUrls = isAllowedHttpsUrl(apkDownloadUrl) && isAllowedHttpsUrl(sha256SumsUrl)
+            if (!hasRequiredFields || !hasAllowedUrls) {
                 return null
             }
 
@@ -310,7 +290,7 @@ public object GitHubUpdateClient {
                 apkSizeBytes = root.optLong("apkSizeBytes", root.optLong("size", 0L)).coerceAtLeast(0L),
                 sha256SumsUrl = sha256SumsUrl,
             )
-        } catch (_: Throwable) {
+        } catch (_: JSONException) {
             null
         }
     }
@@ -319,57 +299,68 @@ public object GitHubUpdateClient {
         rawJson: String,
         config: GitHubUpdateConfig,
     ): ReleaseUpdateInfo? {
-        return try {
-            val root = JSONObject(rawJson)
-            val isDraft = root.optBoolean("draft", false)
-            val tagName = root.optString("tag_name", "").trim()
-            if (isDraft || tagName.isBlank()) return null
-
-            val assetsArray = root.optJSONArray("assets") ?: return null
-            val prefixLower = config.apkNamePrefix.trim().lowercase(Locale.ROOT)
-            val sumsNameLower = config.sha256SumsFileName.trim().lowercase(Locale.ROOT)
-
-            var apkName: String? = null
-            var apkDownloadUrl: String? = null
-            var apkSizeBytes = 0L
-            var sha256SumsUrl: String? = null
-
-            for (i in 0 until assetsArray.length()) {
-                val asset = assetsArray.optJSONObject(i) ?: continue
-                val name = asset.optString("name", "").trim()
-                val downloadUrl = asset.optString("browser_download_url", "").trim()
-                val nameLower = name.lowercase(Locale.ROOT)
-
-                if (!isAllowedHttpsUrl(downloadUrl)) continue
-
-                if (apkDownloadUrl == null && nameLower.startsWith(prefixLower) && nameLower.endsWith(".apk")) {
-                    apkName = name
-                    apkDownloadUrl = downloadUrl
-                    apkSizeBytes = asset.optLong("size", 0L).coerceAtLeast(0L)
-                } else if (sha256SumsUrl == null && nameLower == sumsNameLower) {
-                    sha256SumsUrl = downloadUrl
-                }
-            }
-
-            if (apkName == null || apkDownloadUrl == null || sha256SumsUrl == null) {
+        val root =
+            try {
+                JSONObject(rawJson)
+            } catch (_: JSONException) {
                 return null
             }
+        val isDraft = root.optBoolean("draft", false)
+        val tagName = root.optString("tag_name", "").trim()
+        if (isDraft || tagName.isBlank()) return null
 
-            val releaseTitle = root.optString("name", "").ifBlank { tagName }.trim()
-            val changelog = root.optString("body", "").trim()
-            val publishedAt = root.optString("published_at", "").trim()
+        val assetsArray = root.optJSONArray("assets") ?: return null
+        val assets = extractReleaseAssets(assetsArray, config) ?: return null
 
-            ReleaseUpdateInfo(
-                versionTag = tagName,
-                releaseTitle = releaseTitle,
-                changelog = changelog,
-                publishedAt = publishedAt,
+        return ReleaseUpdateInfo(
+            versionTag = tagName,
+            releaseTitle = root.optString("name", "").ifBlank { tagName }.trim(),
+            changelog = root.optString("body", "").trim(),
+            publishedAt = root.optString("published_at", "").trim(),
+            apkName = assets.apkName,
+            apkDownloadUrl = assets.apkDownloadUrl,
+            apkSizeBytes = assets.apkSizeBytes,
+            sha256SumsUrl = assets.sha256SumsUrl,
+        )
+    }
+
+    private fun extractReleaseAssets(
+        assetsArray: JSONArray,
+        config: GitHubUpdateConfig,
+    ): ParsedReleaseAssets? {
+        val prefixLower = config.apkNamePrefix.trim().lowercase(Locale.ROOT)
+        val sumsNameLower = config.sha256SumsFileName.trim().lowercase(Locale.ROOT)
+        var apkName: String? = null
+        var apkDownloadUrl: String? = null
+        var apkSizeBytes = 0L
+        var sha256SumsUrl: String? = null
+
+        for (i in 0 until assetsArray.length()) {
+            val asset = assetsArray.optJSONObject(i)
+            if (asset != null) {
+                val name = asset.optString("name", "").trim()
+                val downloadUrl = asset.optString("browser_download_url", "").trim()
+                if (isAllowedHttpsUrl(downloadUrl)) {
+                    val nameLower = name.lowercase(Locale.ROOT)
+                    if (apkDownloadUrl == null && nameLower.startsWith(prefixLower) && nameLower.endsWith(".apk")) {
+                        apkName = name
+                        apkDownloadUrl = downloadUrl
+                        apkSizeBytes = asset.optLong("size", 0L).coerceAtLeast(0L)
+                    } else if (sha256SumsUrl == null && nameLower == sumsNameLower) {
+                        sha256SumsUrl = downloadUrl
+                    }
+                }
+            }
+        }
+
+        return if (apkName != null && apkDownloadUrl != null && sha256SumsUrl != null) {
+            ParsedReleaseAssets(
                 apkName = apkName,
                 apkDownloadUrl = apkDownloadUrl,
                 apkSizeBytes = apkSizeBytes,
                 sha256SumsUrl = sha256SumsUrl,
             )
-        } catch (_: Throwable) {
+        } else {
             null
         }
     }
@@ -380,7 +371,9 @@ public object GitHubUpdateClient {
             if (!parsed.protocol.equals("https", ignoreCase = true)) return false
             val host = parsed.host.lowercase(Locale.ROOT)
             host in ALLOWED_HOSTS || host.endsWith(".githubusercontent.com")
-        } catch (_: Throwable) {
+        } catch (_: MalformedURLException) {
+            false
+        } catch (_: IllegalArgumentException) {
             false
         }
     }
@@ -428,8 +421,12 @@ public object GitHubUpdateClient {
                 Result.success(text)
             } catch (cancel: CancellationException) {
                 throw cancel
-            } catch (throwable: Throwable) {
-                Result.failure(throwable)
+            } catch (io: IOException) {
+                Result.failure(io)
+            } catch (sec: SecurityException) {
+                Result.failure(sec)
+            } catch (arg: IllegalArgumentException) {
+                Result.failure(arg)
             } finally {
                 connection?.disconnect()
             }
@@ -447,13 +444,8 @@ public object GitHubUpdateClient {
             if (!isAllowedHttpsUrl(urlString)) {
                 return@withContext Result.failure(IllegalArgumentException("URL unduhan APK harus HTTPS dari host GitHub yang diizinkan."))
             }
-            val parentDir = destinationFile.parentFile
-            if (parentDir != null && !parentDir.exists() && !parentDir.mkdirs()) {
-                return@withContext Result.failure(IOException("Gagal menyiapkan folder cache unduhan."))
-            }
-            if (destinationFile.exists()) {
-                destinationFile.delete()
-            }
+            destinationFile.parentFile?.mkdirs()
+            destinationFile.delete()
 
             var connection: HttpURLConnection? = null
             try {
@@ -465,56 +457,76 @@ public object GitHubUpdateClient {
                         instanceFollowRedirects = true
                         setRequestProperty("User-Agent", config.userAgent)
                     }
-
                 val code = connection.responseCode
                 if (code != HttpURLConnection.HTTP_OK) {
                     return@withContext Result.failure(IOException("Gagal mengunduh APK (HTTP $code)."))
                 }
-
-                val contentLength = connection.contentLengthLong.takeIf { it > 0L } ?: expectedTotalBytes
+                val rawLength = connection.contentLengthLong
+                val contentLength = if (rawLength > 0L) rawLength else expectedTotalBytes
                 if (contentLength > maxBytes) {
                     return@withContext Result.failure(IOException("Ukuran APK melebihi batas maksimal yang diizinkan."))
                 }
-                var downloadedBytes = 0L
-                var lastReportedPercent = -1
-
                 onProgressPercent(0)
-
                 connection.inputStream.use { input ->
-                    destinationFile.outputStream().use { output ->
-                        val buffer = ByteArray(16_384)
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            downloadedBytes += read
-                            if (downloadedBytes > maxBytes) {
-                                throw IOException("Ukuran unduhan APK melebihi batas maksimal yang diizinkan.")
-                            }
-                            output.write(buffer, 0, read)
-
-                            if (contentLength > 0L) {
-                                val percent = ((downloadedBytes * 100L) / contentLength).toInt().coerceIn(0, 100)
-                                if (percent != lastReportedPercent) {
-                                    lastReportedPercent = percent
-                                    onProgressPercent(percent)
-                                }
-                            }
-                        }
-                        output.flush()
-                    }
+                    streamApkToFile(
+                        input = input,
+                        destinationFile = destinationFile,
+                        contentLength = contentLength,
+                        maxBytes = maxBytes,
+                        onProgressPercent = onProgressPercent,
+                    )
                 }
-
-                onProgressPercent(100)
+                onProgressPercent(FULL_PROGRESS_PERCENT)
                 Result.success(destinationFile)
             } catch (cancel: CancellationException) {
-                if (destinationFile.exists()) destinationFile.delete()
+                destinationFile.delete()
                 throw cancel
-            } catch (throwable: Throwable) {
-                if (destinationFile.exists()) destinationFile.delete()
-                Result.failure(throwable)
+            } catch (io: IOException) {
+                destinationFile.delete()
+                Result.failure(io)
+            } catch (sec: SecurityException) {
+                destinationFile.delete()
+                Result.failure(sec)
+            } catch (arg: IllegalArgumentException) {
+                destinationFile.delete()
+                Result.failure(arg)
             } finally {
                 connection?.disconnect()
             }
         }
+
+    private suspend fun streamApkToFile(
+        input: InputStream,
+        destinationFile: File,
+        contentLength: Long,
+        maxBytes: Long,
+        onProgressPercent: suspend (Int) -> Unit,
+    ) {
+        var downloadedBytes = 0L
+        var lastReportedPercent = -1
+        destinationFile.outputStream().use { output ->
+            val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
+            while (true) {
+                coroutineContext.ensureActive()
+                val read = input.read(buffer)
+                if (read <= 0) break
+                downloadedBytes += read
+                if (downloadedBytes > maxBytes) {
+                    throw IOException("Ukuran unduhan APK melebihi batas maksimal yang diizinkan.")
+                }
+                output.write(buffer, 0, read)
+                if (contentLength > 0L) {
+                    val percent =
+                        ((downloadedBytes * FULL_PROGRESS_PERCENT.toLong()) / contentLength)
+                            .toInt()
+                            .coerceIn(0, FULL_PROGRESS_PERCENT)
+                    if (percent != lastReportedPercent) {
+                        lastReportedPercent = percent
+                        onProgressPercent(percent)
+                    }
+                }
+            }
+            output.flush()
+        }
+    }
 }
