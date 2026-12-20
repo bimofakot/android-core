@@ -160,8 +160,13 @@ jobs:
               ("sample-debug", ":sample:assembleDebug", os.environ["STEP_DEBUG"], "sample-debug.log"),
               ("sample-release", ":sample:assembleRelease (R8)", os.environ["STEP_RELEASE"], "sample-release.log"),
           ]
-          badge = {"success": "✅ Lulus", "failure": "❌ Gagal", "skipped": "⏭️ Dilewati (fail-fast)", "cancelled": "⚪ Dibatalkan"}
+          badge = {"success": "✅ Lulus", "failure": "❌ Gagal", "skipped": "⏭️ Dilewati", "cancelled": "⚪ Dibatalkan"}
           failed_stage = next((s for s in stages if s[2] == "failure"), None)
+          repo_short = os.environ["REPO_NAME"].split("/")[-1]
+          ws_prefix = f"/home/runner/work/{repo_short}/{repo_short}/"
+
+          def clean_line(text):
+              return text.replace(ws_prefix, "")
 
           lines = [
               f"## ❌ CI Gagal — `{os.environ['REF_NAME']}`",
@@ -173,31 +178,22 @@ jobs:
           for _, label, outcome, _ in stages:
               lines.append(f"| `{label}` | {badge.get(outcome, outcome)} |")
 
-          snippet_lines = []
+          error_lines = []
           local_cmds = []
           if failed_stage:
               sid, slabel, _, log_name = failed_stage
               log_path = os.path.join(os.environ["CI_LOG_DIR"], log_name)
               log_text = open(log_path, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(log_path) else []
               if sid == "ktlint":
-                  hits = [l for l in log_text if re.search(r"(\.kts?:|ktlint|Execution failed|FAILURE:)", l)]
-                  snippet_lines = hits[:35] or log_text[-35:]
-                  local_cmds = [
-                      "# Auto-format lalu verifikasi ulang (ringan di lokal):",
-                      r".\gradlew ktlintFormat; .\gradlew ktlintCheck; .\gradlew --stop",
-                  ]
+                  hits = [clean_line(l) for l in log_text if re.search(r"(\.kts?:\d+:\d+|Exceeded max|Missing newline|Expected newline)", l)]
+                  error_lines = hits[:20] or [clean_line(l) for l in log_text if re.search(r"(FAILURE:|Caused by:)", l)][:15]
+                  local_cmds = [r".\gradlew ktlintFormat; .\gradlew ktlintCheck; .\gradlew --stop"]
               elif sid == "detekt":
-                  hits = [l for l in log_text if re.search(r"(\.kts?:| - \[|detekt|Execution failed|FAILURE:)", l)]
-                  snippet_lines = hits[:35] or log_text[-35:]
-                  mods = sorted(set(re.findall(r":(core-common|core-network|core-ui|sample):detekt", "\n".join(log_text))))
-                  if mods:
-                      tasks = " ".join(f":{m}:detekt" for m in mods)
-                      local_cmds = [
-                          "# Cek detekt hanya pada modul terdampak:",
-                          rf".\gradlew {tasks} --stacktrace; .\gradlew --stop",
-                      ]
-                  else:
-                      local_cmds = [r".\gradlew detekt --stacktrace; .\gradlew --stop"]
+                  hits = [clean_line(l) for l in log_text if l.startswith("e: ")]
+                  error_lines = hits[:20] or [clean_line(l) for l in log_text if re.search(r"( - \[|IssuesFound:)", l)][:15]
+                  mods = sorted(set(re.findall(r"Task :(core-common|core-network|core-ui|sample):detekt FAILED", "\n".join(log_text))))
+                  tasks = " ".join(f":{m}:detekt" for m in mods) if mods else "detekt"
+                  local_cmds = [rf".\gradlew {tasks} --stacktrace; .\gradlew --stop"]
               elif sid == "unit-tests":
                   failed_mods = []
                   for mod in ("core-common", "core-network", "core-ui"):
@@ -209,56 +205,34 @@ jobs:
                                   if mod not in failed_mods:
                                       failed_mods.append(mod)
                                   msg = (err.attrib.get("message") or (err.text or "")).strip().splitlines()[:2]
-                                  snippet_lines.append(f"[{mod}] {tc.attrib.get('classname')}.{tc.attrib.get('name')}: {' '.join(msg)}")
-                  if not snippet_lines:
-                      hits = [l for l in log_text if re.search(r"(^e: |FAILED|Execution failed|FAILURE:|Caused by:)", l)]
-                      snippet_lines = hits[:35] or log_text[-35:]
-                  if failed_mods:
-                      tasks = " ".join(f":{m}:testDebugUnitTest" for m in failed_mods)
-                      local_cmds = [
-                          "# Jalankan ulang unit test hanya pada modul yang gagal:",
-                          rf".\gradlew {tasks} --stacktrace; .\gradlew --stop",
-                      ]
-                  else:
-                      local_cmds = [
-                          "# Jalankan ulang unit test per modul (pilih yang relevan):",
-                          r".\gradlew :core-common:testDebugUnitTest --stacktrace; .\gradlew --stop",
-                      ]
+                                  error_lines.append(f"[{mod}] {tc.attrib.get('classname')}.{tc.attrib.get('name')}: {' '.join(msg)}")
+                  if not error_lines:
+                      error_lines = [clean_line(l) for l in log_text if re.search(r"(^e: |FAILED|Caused by:)", l)][:20]
+                  tasks = " ".join(f":{m}:testDebugUnitTest" for m in failed_mods) if failed_mods else ":core-common:testDebugUnitTest"
+                  local_cmds = [rf".\gradlew {tasks} --stacktrace; .\gradlew --stop"]
               elif sid == "sample-debug":
-                  hits = [l for l in log_text if re.search(r"(^e: |ERROR:|Execution failed|FAILURE:|Caused by:)", l)]
-                  snippet_lines = hits[:40] or log_text[-40:]
+                  error_lines = [clean_line(l) for l in log_text if re.search(r"(^e: |ERROR:|Caused by:)", l)][:20]
                   local_cmds = [r".\gradlew :sample:assembleDebug --stacktrace; .\gradlew --stop"]
               elif sid == "sample-release":
-                  hits = [l for l in log_text if re.search(r"(^e: |ERROR:|R8|Missing|Execution failed|FAILURE:|Caused by:)", l)]
-                  snippet_lines = hits[:40] or log_text[-40:]
-                  local_cmds = [
-                      "# Catatan RAM 8 GB: R8 berat di lokal, prioritaskan analisis log CI terlebih dahulu.",
-                      r"# Jika memang perlu verifikasi lokal: .\gradlew :sample:assembleRelease --stacktrace; .\gradlew --stop",
-                  ]
+                  error_lines = [clean_line(l) for l in log_text if re.search(r"(^e: |ERROR:|R8|Missing|Caused by:)", l)][:20]
+                  local_cmds = [r"# R8 berat di RAM 8 GB; cek log CI dulu. Lokal: .\gradlew :sample:assembleRelease --stacktrace; .\gradlew --stop"]
           else:
-              slabel = "Tidak diketahui (setup/infra)"
+              slabel = "Setup / Infra"
               local_cmds = ["# Cek log step setup di GitHub Actions."]
 
-          trimmed_snippet = "\n".join(snippet_lines[:40]) if snippet_lines else "(Cuplikan error tidak ditemukan, cek artifact atau log CI)"
+          trimmed_error = "\n".join(error_lines[:20]) if error_lines else "(Cek artifact atau log lengkap CI)"
           lines.extend([
               "",
-              f"### 🔍 Cuplikan Error (`{slabel}`)",
+              "### 📋 Konteks Ringkas (Siap Copy-Paste ke Agent)",
               "```text",
-              trimmed_snippet,
+              f"Repo: {os.environ['REPO_NAME']} | Branch: {os.environ['REF_NAME']} | Gagal: {slabel}",
+              f"Run: {os.environ['RUN_URL']}",
+              trimmed_error,
               "```",
               "",
-              "### 💻 Perintah PowerShell Lokal Ringan (Siap Copy-Paste)",
-              "> Selalu hentikan daemon Gradle (`--stop`) setelah selesai agar RAM 7,9 GB tetap lega.",
+              "### 💻 Perintah Lokal Ringan",
               "```powershell",
               *local_cmds,
-              "```",
-              "",
-              "### 🤖 Konteks Ringkas Siap Tempel ke AI / Antigravity",
-              "```text",
-              f"Repo: {os.environ['REPO_NAME']} | Branch: {os.environ['REF_NAME']} | Tahap gagal: {slabel}",
-              f"Run URL: {os.environ['RUN_URL']}",
-              "Error:",
-              trimmed_snippet,
               "```",
           ])
 

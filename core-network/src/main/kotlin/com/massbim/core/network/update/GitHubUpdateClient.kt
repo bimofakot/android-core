@@ -162,7 +162,7 @@ public object GitHubUpdateClient {
                 }
             when (val statusCode = connection.responseCode) {
                 HttpURLConnection.HTTP_NOT_MODIFIED -> {
-                    val parsed = cachedReleaseJson?.takeIf { it.isNotBlank() }?.let { parseReleaseJson(it, config) }
+                    val parsed = parseReleaseJson(cachedReleaseJson.orEmpty(), config)
                     if (parsed == null) {
                         RetryWithoutEtag
                     } else {
@@ -171,7 +171,6 @@ public object GitHubUpdateClient {
                 }
                 HttpURLConnection.HTTP_OK -> {
                     val responseBody = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-                    val responseEtag = connection.getHeaderField("ETag")?.takeIf { it.isNotBlank() }
                     val parsed = parseReleaseJson(responseBody, config)
                     val outcome =
                         if (parsed == null) {
@@ -179,7 +178,11 @@ public object GitHubUpdateClient {
                                 "Rilis GitHub belum menyertakan aset APK (${config.apkNamePrefix}*.apk) atau ${config.sha256SumsFileName}.",
                             )
                         } else {
-                            GitHubReleaseCheckResult.Fetched(release = parsed, rawJson = responseBody, etag = responseEtag)
+                            GitHubReleaseCheckResult.Fetched(
+                                release = parsed,
+                                rawJson = responseBody,
+                                etag = connection.getHeaderField("ETag")?.ifBlank { null },
+                            )
                         }
                     DirectResult(outcome)
                 }
@@ -194,8 +197,6 @@ public object GitHubUpdateClient {
             DirectResult(GitHubReleaseCheckResult.NetworkError(io.localizedMessage ?: "Tidak dapat terhubung ke GitHub."))
         } catch (sec: SecurityException) {
             DirectResult(GitHubReleaseCheckResult.NetworkError(sec.localizedMessage ?: "Akses jaringan ditolak."))
-        } catch (arg: IllegalArgumentException) {
-            DirectResult(GitHubReleaseCheckResult.NetworkError(arg.localizedMessage ?: "URL GitHub tidak valid."))
         } finally {
             connection?.disconnect()
         }
@@ -334,10 +335,9 @@ public object GitHubUpdateClient {
         var apkSizeBytes = 0L
         var sha256SumsUrl: String? = null
 
-        (0 until assetsArray.length())
-            .asSequence()
-            .mapNotNull { assetsArray.optJSONObject(it) }
-            .forEach { asset ->
+        for (i in 0 until assetsArray.length()) {
+            val asset = assetsArray.optJSONObject(i)
+            if (asset != null) {
                 val name = asset.optString("name", "").trim()
                 val downloadUrl = asset.optString("browser_download_url", "").trim()
                 if (isAllowedHttpsUrl(downloadUrl)) {
@@ -351,16 +351,18 @@ public object GitHubUpdateClient {
                     }
                 }
             }
+        }
 
-        val resolvedApkName = apkName ?: return null
-        val resolvedApkUrl = apkDownloadUrl ?: return null
-        val resolvedSumsUrl = sha256SumsUrl ?: return null
-        return ParsedReleaseAssets(
-            apkName = resolvedApkName,
-            apkDownloadUrl = resolvedApkUrl,
-            apkSizeBytes = apkSizeBytes,
-            sha256SumsUrl = resolvedSumsUrl,
-        )
+        return if (apkName != null && apkDownloadUrl != null && sha256SumsUrl != null) {
+            ParsedReleaseAssets(
+                apkName = apkName,
+                apkDownloadUrl = apkDownloadUrl,
+                apkSizeBytes = apkSizeBytes,
+                sha256SumsUrl = sha256SumsUrl,
+            )
+        } else {
+            null
+        }
     }
 
     public fun isAllowedHttpsUrl(urlString: String): Boolean {
@@ -442,13 +444,8 @@ public object GitHubUpdateClient {
             if (!isAllowedHttpsUrl(urlString)) {
                 return@withContext Result.failure(IllegalArgumentException("URL unduhan APK harus HTTPS dari host GitHub yang diizinkan."))
             }
-            val parentDir = destinationFile.parentFile
-            if (parentDir != null && !parentDir.exists() && !parentDir.mkdirs()) {
-                return@withContext Result.failure(IOException("Gagal menyiapkan folder cache unduhan."))
-            }
-            if (destinationFile.exists()) {
-                destinationFile.delete()
-            }
+            destinationFile.parentFile?.mkdirs()
+            destinationFile.delete()
 
             var connection: HttpURLConnection? = null
             try {
@@ -464,7 +461,8 @@ public object GitHubUpdateClient {
                 if (code != HttpURLConnection.HTTP_OK) {
                     return@withContext Result.failure(IOException("Gagal mengunduh APK (HTTP $code)."))
                 }
-                val contentLength = connection.contentLengthLong.takeIf { it > 0L } ?: expectedTotalBytes
+                val rawLength = connection.contentLengthLong
+                val contentLength = if (rawLength > 0L) rawLength else expectedTotalBytes
                 if (contentLength > maxBytes) {
                     return@withContext Result.failure(IOException("Ukuran APK melebihi batas maksimal yang diizinkan."))
                 }
