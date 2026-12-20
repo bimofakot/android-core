@@ -4,6 +4,21 @@ Semua perubahan penting pada proyek `bimofakot/android-core` dicatat di file ini
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## [0.4.3] - 2026-12-20
+
+### Added
+- **`:core-ui`**: Menambahkan 14 unit test JVM untuk memverifikasi perilaku logika dan utilitas komponen UI.
+
+### Changed
+- **`:core-network`**: Membersihkan seluruh 55 temuan Detekt hingga 0 item di 4 file baseline (`Sha256SumsParser.kt`, `SemVerComparator.kt`, `GitHubUpdateClient.kt`, dan `BugReportRepository.kt`) tanpa mengubah kontrak API publik.
+
+### Maintenance & Documentation
+- Mengaudit `consumer-rules.pro` di seluruh modul (memastikan tanpa opsi global seperti `-repackageclasses`) serta mengonfirmasi kerapian penamaan folder `sample/`.
+- Memperbarui infrastruktur CI, template PR (`.github/pull_request_template.md`), konfigurasi `.github/release.yml`, dan panduan kerja `AGENTS.md`.
+- Menaikkan versi terpusat ke `0.4.3` dan memperbarui `docs/ROADMAP.md`, `README.md`, serta `CHANGELOG.md`.
+
+[0.4.3]: https://github.com/bimofakot/android-core/compare/v0.4.2...v0.4.3
+
 ## [0.4.2] - 2026-12-19
 
 ### Added

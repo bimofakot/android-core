@@ -13,8 +13,9 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 | Versi | Status | Fokus Utama |
 | :--- | :--- | :--- |
 | **`v0.1.0 – v0.4.1`** | Selesai | Fondasi modul (`:core-common`, `:core-network`, `:core-ui`, `:sample`), perbaikan publishing, dan *dual publish*. |
-| **`v0.4.2`** | Dalam Proses | Hardening keamanan dasar, kualitas CI (`ktlint` + `detekt`), dan penyelesaian blocker Detekt. |
-| **`v0.4.3+`** | Terencana | Refactor bertahap 55 temuan Detekt & penyelesaian utang teknis hasil audit. |
+| **`v0.4.2`** | Selesai | Hardening keamanan dasar, kualitas CI (`ktlint` + `detekt`), dan baseline Detekt awal. |
+| **`v0.4.3`** | Selesai | Pembersihan 55 temuan Detekt hingga 0, 14 unit test JVM `:core-ui`, audit `consumer-rules.pro`, dan kerapian `sample/`. |
+| **`v0.4.4+`** | Terencana | Refactor API publik (`BugReportRepository`, error terstruktur `:core-network`, locale `LocaleFormatters`) & Compose UI test `:core-ui`. |
 | **`v0.5.0`** | Terencana | Modul baru `:core-update` untuk siklus *self-update* APK. |
 | **`v0.6.0`** | Terencana | Pilot integrasi nyata ke 1 aplikasi (`v0.6.x`), lalu migrasi ke seluruh ekosistem. |
 | **`v1.0.0`** | Target Stabil | Penguncian kontrak API (`abiValidation`), dokumentasi publik, dan standar integrasi lintas repo. |
@@ -57,19 +58,28 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 
 ---
 
-## `v0.4.3+` — Refactor Utang Teknis
+## `v0.4.3` — Pembersihan Detekt, Unit Test `:core-ui` & Audit Rilis
 
-Menyelesaikan temuan audit dan utang teknis secara bertahap **tanpa mengubah kontrak API publik**:
+Menyelesaikan temuan audit dan utang teknis **tanpa mengubah kontrak API publik**:
 
-- [ ] Mencicil perbaikan 55 temuan Detekt lalu menghapus entri dari baseline (disarankan berurutan dari modul kecil ke kompleks):
+- [x] Membersihkan seluruh 55 temuan Detekt hingga 0 item di 4 file baseline `:core-network`:
   1. `Sha256SumsParser.kt` & `SemVerComparator.kt`
   2. `GitHubUpdateClient.kt` (pecah helper parsing/unduhan, ganti tangkapan *exception* generik, hilangkan *magic number*)
   3. `BugReportRepository.kt` (ekstrak konstanta batas ukuran/HTTP/cooldown, pisahkan validasi dan kompresi)
-- [ ] Menambahkan unit/UI test untuk `:core-ui`.
+- [x] Menambahkan 14 unit test JVM untuk `:core-ui`.
+- [x] Mengaudit `consumer-rules.pro` di seluruh modul (bebas opsi global seperti `-repackageclasses`).
+- [x] Mengonfirmasi kerapian penamaan folder `sample/` (`com/massbim/sample/`).
+
+---
+
+## `v0.4.4+` — Refactor API Publik & Compose UI Test
+
+Item berikut ditunda ke siklus berikutnya karena menyentuh kontrak API publik atau membutuhkan perangkat/emulator UI:
+
 - [ ] Memisahkan tanggung jawab di `BugReportRepository` (jaringan, kompresi gambar, dan pembuatan intent email).
 - [ ] Mengembalikan tipe error terstruktur dari `:core-network` agar UI dapat memetakan pesan sesuai bahasa (ID/EN).
 - [ ] Menambahkan fleksibilitas dukungan locale di luar `id-ID` pada `LocaleFormatters`.
-- [ ] Merapikan penamaan folder `com/massbim/sampe/` menjadi `com/massbim/sample/` (bila masih ada) serta memastikan kelengkapan `consumer-rules.pro` tanpa opsi global (seperti `-repackageclasses`) di seluruh modul.
+- [ ] Menambahkan Compose UI test untuk `:core-ui`.
 
 ---
 
