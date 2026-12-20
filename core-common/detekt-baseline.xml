@@ -1,0 +1,10 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:CrashRecoveryManager.kt:CrashRecoveryManager$8</ID>
+    <ID>ReturnCount:FileSafeguards.kt:FileSafeguards$private fun moveDirectoryCrossPartition: Boolean</ID>
+    <ID>StringShouldBeRawString:FileSafeguards.kt:FileSafeguards$"[\\u0000-\\u001F&lt;&gt;:\"|?*]"</ID>
+    <ID>TooManyFunctions:FileSafeguards.kt:FileSafeguards</ID>
+  </CurrentIssues>
+</SmellBaseline>

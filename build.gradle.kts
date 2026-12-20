@@ -1,3 +1,5 @@
+import dev.detekt.gradle.extensions.DetektExtension
+
 plugins {
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.application) apply false
@@ -12,4 +14,9 @@ subprojects {
 
     apply(plugin = "dev.detekt")
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
+
+    extensions.configure<DetektExtension> {
+        buildUponDefaultConfig.set(true)
+        config.setFrom(rootProject.layout.projectDirectory.file("config/detekt/detekt.yml"))
+    }
 }
