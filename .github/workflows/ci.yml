@@ -38,7 +38,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          add-job-summary: on-failure
+          add-job-summary: never
 
       - name: Beri izin eksekusi gradlew & siapkan folder log
         run: |
@@ -220,7 +220,7 @@ jobs:
               slabel = "Setup / Infra"
               local_cmds = ["# Cek log step setup di GitHub Actions."]
 
-          trimmed_error = "\n".join(error_lines[:20]) if error_lines else "(Cek artifact atau log lengkap CI)"
+          trimmed_error = "\n".join(error_lines[:20]) if error_lines else "(Cek log lengkap CI)"
           lines.extend([
               "",
               "### 📋 Konteks Ringkas (Siap Copy-Paste ke Agent)",
@@ -239,16 +239,3 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
           PY
-
-      - name: Upload log & laporan saat gagal
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ci-failure-reports-${{ github.run_id }}-${{ github.run_attempt }}
-          retention-days: 7
-          if-no-files-found: ignore
-          path: |
-            ${{ runner.temp }}/ci-logs/
-            **/build/reports/ktlint/
-            **/build/reports/detekt/
-            **/build/test-results/
