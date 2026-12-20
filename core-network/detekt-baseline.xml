@@ -2,16 +2,9 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:GitHubUpdateClient.kt:GitHubUpdateClient$versionTag.isBlank() || apkName.isBlank() || !isAllowedHttpsUrl(apkDownloadUrl) || !isAllowedHttpsUrl(sha256SumsUrl)</ID>
     <ID>CyclomaticComplexMethod:BugReportRepository.kt:BugReportRepository$public suspend fun compressUriAttachment: CompressedBugAttachment?</ID>
-    <ID>CyclomaticComplexMethod:GitHubUpdateClient.kt:GitHubUpdateClient$private fun executeLatestReleaseRequest: InternalRequestOutcome</ID>
-    <ID>CyclomaticComplexMethod:GitHubUpdateClient.kt:GitHubUpdateClient$public fun parseReleaseJson: ReleaseUpdateInfo?</ID>
-    <ID>CyclomaticComplexMethod:GitHubUpdateClient.kt:GitHubUpdateClient$public suspend fun downloadApkWithProgress: Result&lt;File&gt;</ID>
     <ID>LongMethod:BugReportRepository.kt:BugReportRepository$public suspend fun compressUriAttachment: CompressedBugAttachment?</ID>
     <ID>LongMethod:BugReportRepository.kt:BugReportRepository$public suspend fun submitReport: BugReportSubmitOutcome</ID>
-    <ID>LongMethod:GitHubUpdateClient.kt:GitHubUpdateClient$private fun executeLatestReleaseRequest: InternalRequestOutcome</ID>
-    <ID>LongMethod:GitHubUpdateClient.kt:GitHubUpdateClient$public suspend fun downloadApkWithProgress: Result&lt;File&gt;</ID>
-    <ID>LoopWithTooManyJumpStatements:GitHubUpdateClient.kt:GitHubUpdateClient$for</ID>
     <ID>MagicNumber:BugReportRepository.kt:BugReportRepository$200</ID>
     <ID>MagicNumber:BugReportRepository.kt:BugReportRepository$299</ID>
     <ID>MagicNumber:BugReportRepository.kt:BugReportRepository$429</ID>
@@ -28,10 +21,5 @@
     <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$8000</ID>
     <ID>MagicNumber:BugReportRepository.kt:BugReportRepository.Companion$999L</ID>
     <ID>MagicNumber:BugReportRepository.kt:CloudflareWorkerBugReportTransport$500</ID>
-    <ID>MagicNumber:GitHubUpdateClient.kt:GitHubUpdateClient$100</ID>
-    <ID>MagicNumber:GitHubUpdateClient.kt:GitHubUpdateClient$429</ID>
-    <ID>ReturnCount:GitHubUpdateClient.kt:GitHubUpdateClient$private fun fetchVersionJsonFallback: GitHubReleaseCheckResult</ID>
-    <ID>ReturnCount:GitHubUpdateClient.kt:GitHubUpdateClient$public fun parseReleaseJson: ReleaseUpdateInfo?</ID>
-    <ID>TooGenericExceptionCaught:GitHubUpdateClient.kt:GitHubUpdateClient$throwable: Throwable</ID>
   </CurrentIssues>
 </SmellBaseline>
