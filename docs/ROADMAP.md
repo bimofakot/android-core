@@ -79,7 +79,7 @@ Item berikut ditunda ke siklus berikutnya karena menyentuh kontrak API publik at
 - [ ] Memisahkan tanggung jawab di `BugReportRepository` (jaringan, kompresi gambar, dan pembuatan intent email).
 - [ ] Mengembalikan tipe error terstruktur dari `:core-network` agar UI dapat memetakan pesan sesuai bahasa (ID/EN).
 - [ ] Menambahkan fleksibilitas dukungan locale di luar `id-ID` pada `LocaleFormatters`.
-- [ ] Menambahkan Compose UI test untuk `:core-ui`.
+- [x] Menambahkan Compose UI test untuk `:core-ui` (Robolectric di JVM, tanpa emulator).
 
 ---
 
