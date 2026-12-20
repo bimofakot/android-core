@@ -131,7 +131,7 @@ public object FileSafeguards {
             rawName
                 .replace('\\', '/')
                 .substringAfterLast('/')
-                .replace(Regex("[\\u0000-\\u001F<>:\"|?*]"), "_")
+                .replace(Regex("""[\u0000-\u001F<>:"|?*]"""), "_")
                 .trim()
                 .trim('.')
         return baseName.ifEmpty { fallback }
@@ -154,50 +154,51 @@ public object FileSafeguards {
             }
         }.getOrNull()
     }
-
-    private fun moveFileCrossPartition(
-        source: File,
-        destination: File,
-    ): Boolean {
-        val copied = safeCopyAndVerify(source, destination)
-        if (!copied) {
-            safeDelete(destination).discard()
-            return false
-        }
-        val sourceDeleted = safeDelete(source)
-        if (!sourceDeleted) {
-            safeDelete(destination).discard()
-            return false
-        }
-        return true
-    }
-
-    private fun moveDirectoryCrossPartition(
-        source: File,
-        destination: File,
-    ): Boolean {
-        if (!ensureDirectoryExists(destination)) return false
-        val children = source.listFiles() ?: return false
-        for (child in children) {
-            val childDest = File(destination, child.name)
-            val ok =
-                if (child.isDirectory) {
-                    moveDirectoryCrossPartition(child, childDest)
-                } else {
-                    safeCopyAndVerify(child, childDest)
-                }
-            if (!ok) {
-                safeDeleteRecursively(destination).discard()
-                return false
-            }
-        }
-        val removedSource = safeDeleteRecursively(source)
-        if (!removedSource) {
-            safeDeleteRecursively(destination).discard()
-            return false
-        }
-        return true
-    }
-
-    private fun Boolean.discard() = Unit
 }
+
+private fun moveFileCrossPartition(
+    source: File,
+    destination: File,
+): Boolean {
+    val copied = FileSafeguards.safeCopyAndVerify(source, destination)
+    if (!copied) {
+        FileSafeguards.safeDelete(destination).discard()
+        return false
+    }
+    val sourceDeleted = FileSafeguards.safeDelete(source)
+    if (!sourceDeleted) {
+        FileSafeguards.safeDelete(destination).discard()
+        return false
+    }
+    return true
+}
+
+private fun moveDirectoryCrossPartition(
+    source: File,
+    destination: File,
+): Boolean {
+    if (!FileSafeguards.ensureDirectoryExists(destination)) return false
+    val children = source.listFiles() ?: return false
+    var allCopied = true
+    for (child in children) {
+        val childDest = File(destination, child.name)
+        val ok =
+            if (child.isDirectory) {
+                moveDirectoryCrossPartition(child, childDest)
+            } else {
+                FileSafeguards.safeCopyAndVerify(child, childDest)
+            }
+        if (!ok) {
+            FileSafeguards.safeDeleteRecursively(destination).discard()
+            allCopied = false
+            break
+        }
+    }
+    val removedSource = allCopied && FileSafeguards.safeDeleteRecursively(source)
+    if (allCopied && !removedSource) {
+        FileSafeguards.safeDeleteRecursively(destination).discard()
+    }
+    return removedSource
+}
+
+private fun Boolean.discard() = Unit

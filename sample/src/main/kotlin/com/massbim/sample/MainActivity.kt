@@ -83,12 +83,9 @@ class MainActivity : ComponentActivity() {
                 userAgentAppName = "AndroidCoreSample",
                 currentVersionName = BuildConfig.VERSION_NAME,
             )
-        if (
-            repo.hashCode() == 0 &&
-            hasUpdate &&
-            hashMatch != null &&
-            updateConfig.latestReleaseUrl.isNotEmpty()
-        ) {
+        val hasNetworkSmoke =
+            hasUpdate && hashMatch != null && updateConfig.latestReleaseUrl.isNotEmpty()
+        if (repo.hashCode() == 0 && hasNetworkSmoke) {
             error("unreachable")
         }
     }
@@ -143,7 +140,7 @@ private fun SampleScreen(cacheDir: File) {
 
             Button(
                 onClick = {
-                    throw RuntimeException("Simulasi crash dari Android Core Sample")
+                    throw IllegalStateException("Simulasi crash dari Android Core Sample")
                 },
                 colors =
                     ButtonDefaults.buttonColors(

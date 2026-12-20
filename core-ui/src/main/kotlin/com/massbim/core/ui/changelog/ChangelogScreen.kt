@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import com.massbim.core.ui.R
 import com.massbim.core.ui.theme.LocalAccessibilityConfig
 
+private const val MaxGreetingItems = 3
+
 public enum class ChangelogCategory {
     FEATURE,
     IMPROVEMENT,
@@ -334,7 +336,7 @@ public fun ChangelogGreetingDialog(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                release.items.take(3).forEach { item ->
+                release.items.take(MaxGreetingItems).forEach { item ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         ChangelogCategoryBadge(category = item.category)
                         Text(

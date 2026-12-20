@@ -24,6 +24,7 @@ public object CrashRecoveryManager {
     public const val CRASH_FILE_NAME: String = "last_crash.txt"
     private const val MAX_CRASH_BYTES: Int = 16 * 1024
     private const val MAX_STACK_FRAMES: Int = 18
+    private const val MAX_CAUSE_STACK_FRAMES: Int = 8
 
     private val APP_PATH_REGEX = Regex("/data/user/\\d+/[^\\s]+")
     private val STORAGE_PATH_REGEX = Regex("/storage/[^\\s]+")
@@ -155,7 +156,7 @@ public object CrashRecoveryManager {
             if (cause != null) {
                 val causeMsg = sanitizeMessage(cause.message, maxLength = 200)
                 appendLine("Caused by: ${cause.javaClass.name}: $causeMsg")
-                cause.stackTrace.take(8).forEach { frame ->
+                cause.stackTrace.take(MAX_CAUSE_STACK_FRAMES).forEach { frame ->
                     appendLine("  at ${frame.className}.${frame.methodName}(${frame.fileName}:${frame.lineNumber})")
                 }
             }

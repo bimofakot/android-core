@@ -14,19 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 
-public enum class ThemeMode(
-    public val storageKey: String,
-) {
-    SYSTEM("system"),
-    LIGHT("light"),
-    DARK("dark"),
-    ;
-
-    public companion object {
-        public fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.storageKey == key } ?: SYSTEM
-    }
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 public fun MassbimTheme(
