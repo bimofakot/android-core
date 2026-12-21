@@ -45,36 +45,45 @@ jobs:
           chmod +x ./gradlew
           mkdir -p "$RUNNER_TEMP/ci-logs"
 
-      # --- Fail-fast sequential checks ---
+      # --- Lint & unit test berjalan semua agar seluruh error tertangkap sekaligus ---
       - name: Cek formatting (ktlintCheck)
         id: ktlint
+        continue-on-error: true
         run: |
           set -o pipefail
-          ./gradlew ktlintCheck --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/ktlint.log"
+          ./gradlew ktlintCheck --continue --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/ktlint.log"
 
       - name: Analisis statis (detekt)
         id: detekt
+        continue-on-error: true
         run: |
           set -o pipefail
-          ./gradlew detekt --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/detekt.log"
+          ./gradlew detekt --continue --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/detekt.log"
 
       - name: Jalankan Unit Test semua modul
         id: unit-tests
+        continue-on-error: true
         run: |
           set -o pipefail
-          ./gradlew :core-common:testDebugUnitTest :core-network:testDebugUnitTest :core-ui:testDebugUnitTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/unit-tests.log"
+          ./gradlew :core-common:testDebugUnitTest :core-network:testDebugUnitTest :core-ui:testDebugUnitTest :core-update:testDebugUnitTest --continue --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/unit-tests.log"
 
       - name: Build Sample Debug APK
         id: sample-debug
+        if: steps.ktlint.outcome == 'success' && steps.detekt.outcome == 'success' && steps.unit-tests.outcome == 'success'
         run: |
           set -o pipefail
           ./gradlew :sample:assembleDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/sample-debug.log"
 
       - name: Build Sample Release APK (R8)
         id: sample-release
+        if: steps.ktlint.outcome == 'success' && steps.detekt.outcome == 'success' && steps.unit-tests.outcome == 'success' && steps.sample-debug.outcome == 'success'
         run: |
           set -o pipefail
           ./gradlew :sample:assembleRelease --stacktrace 2>&1 | tee "$RUNNER_TEMP/ci-logs/sample-release.log"
+
+      - name: Gagalkan job jika tahap pemeriksaan gagal
+        if: steps.ktlint.outcome != 'success' || steps.detekt.outcome != 'success' || steps.unit-tests.outcome != 'success'
+        run: exit 1
 
       # --- Summary Saat Hijau ---
       - name: Ringkasan CI (Hijau)
@@ -119,7 +128,7 @@ jobs:
               "| `ktlintCheck` | ✅ Lulus | Formatting Kotlin & Compose bersih |",
               "| `detekt` | ✅ Lulus | Analisis statis bersih (sesuai baseline modul) |",
           ]
-          for mod in ("core-common", "core-network", "core-ui"):
+          for mod in ("core-common", "core-network", "core-ui", "core-update"):
               res = read_junit(mod)
               if res is None:
                   detail = "0 test (belum ada unit test)"
@@ -156,12 +165,12 @@ jobs:
           stages = [
               ("ktlint", "ktlintCheck", os.environ["STEP_KTLINT"], "ktlint.log"),
               ("detekt", "detekt", os.environ["STEP_DETEKT"], "detekt.log"),
-              ("unit-tests", "Unit Test (:core-common, :core-network, :core-ui)", os.environ["STEP_TESTS"], "unit-tests.log"),
+              ("unit-tests", "Unit Test (:core-common, :core-network, :core-ui, :core-update)", os.environ["STEP_TESTS"], "unit-tests.log"),
               ("sample-debug", ":sample:assembleDebug", os.environ["STEP_DEBUG"], "sample-debug.log"),
               ("sample-release", ":sample:assembleRelease (R8)", os.environ["STEP_RELEASE"], "sample-release.log"),
           ]
           badge = {"success": "✅ Lulus", "failure": "❌ Gagal", "skipped": "⏭️ Dilewati", "cancelled": "⚪ Dibatalkan"}
-          failed_stage = next((s for s in stages if s[2] == "failure"), None)
+          failed_stages = [s for s in stages if s[2] == "failure"]
           repo_short = os.environ["REPO_NAME"].split("/")[-1]
           ws_prefix = f"/home/runner/work/{repo_short}/{repo_short}/"
 
@@ -180,47 +189,54 @@ jobs:
 
           error_lines = []
           local_cmds = []
-          if failed_stage:
-              sid, slabel, _, log_name = failed_stage
-              log_path = os.path.join(os.environ["CI_LOG_DIR"], log_name)
-              log_text = open(log_path, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(log_path) else []
-              if sid == "ktlint":
-                  hits = [clean_line(l) for l in log_text if re.search(r"(\.kts?:\d+:\d+|Exceeded max|Missing newline|Expected newline)", l)]
-                  error_lines = hits[:20] or [clean_line(l) for l in log_text if re.search(r"(FAILURE:|Caused by:)", l)][:15]
-                  local_cmds = [r".\gradlew ktlintFormat; .\gradlew ktlintCheck; .\gradlew --stop"]
-              elif sid == "detekt":
-                  hits = [clean_line(l) for l in log_text if l.startswith("e: ")]
-                  error_lines = hits[:20] or [clean_line(l) for l in log_text if re.search(r"( - \[|IssuesFound:)", l)][:15]
-                  mods = sorted(set(re.findall(r"Task :(core-common|core-network|core-ui|sample):detekt FAILED", "\n".join(log_text))))
-                  tasks = " ".join(f":{m}:detekt" for m in mods) if mods else "detekt"
-                  local_cmds = [rf".\gradlew {tasks} --stacktrace; .\gradlew --stop"]
-              elif sid == "unit-tests":
-                  failed_mods = []
-                  for mod in ("core-common", "core-network", "core-ui"):
-                      for xml_path in sorted(glob.glob(f"{mod}/build/test-results/**/TEST-*.xml", recursive=True)):
-                          root = ET.parse(xml_path).getroot()
-                          for tc in root.findall(".//testcase"):
-                              err = tc.find("failure") or tc.find("error")
-                              if err is not None:
-                                  if mod not in failed_mods:
-                                      failed_mods.append(mod)
-                                  msg = (err.attrib.get("message") or (err.text or "")).strip().splitlines()[:2]
-                                  error_lines.append(f"[{mod}] {tc.attrib.get('classname')}.{tc.attrib.get('name')}: {' '.join(msg)}")
-                  if not error_lines:
-                      error_lines = [clean_line(l) for l in log_text if re.search(r"(^e: |FAILED|Caused by:)", l)][:20]
-                  tasks = " ".join(f":{m}:testDebugUnitTest" for m in failed_mods) if failed_mods else ":core-common:testDebugUnitTest"
-                  local_cmds = [rf".\gradlew {tasks} --stacktrace; .\gradlew --stop"]
-              elif sid == "sample-debug":
-                  error_lines = [clean_line(l) for l in log_text if re.search(r"(^e: |ERROR:|Caused by:)", l)][:20]
-                  local_cmds = [r".\gradlew :sample:assembleDebug --stacktrace; .\gradlew --stop"]
-              elif sid == "sample-release":
-                  error_lines = [clean_line(l) for l in log_text if re.search(r"(^e: |ERROR:|R8|Missing|Caused by:)", l)][:20]
-                  local_cmds = [r"# R8 berat di RAM 8 GB; cek log CI dulu. Lokal: .\gradlew :sample:assembleRelease --stacktrace; .\gradlew --stop"]
+          if failed_stages:
+              slabel = ", ".join(s[1] for s in failed_stages)
+              multi = len(failed_stages) > 1
+              for sid, stage_label, _, log_name in failed_stages:
+                  log_path = os.path.join(os.environ["CI_LOG_DIR"], log_name)
+                  log_text = open(log_path, encoding="utf-8", errors="replace").read().splitlines() if os.path.exists(log_path) else []
+                  stage_errors = []
+                  if sid == "ktlint":
+                      hits = [clean_line(l) for l in log_text if re.search(r"(\.kts?:\d+:\d+|Exceeded max|Missing newline|Expected newline)", l)]
+                      stage_errors = hits[:30] or [clean_line(l) for l in log_text if re.search(r"(FAILURE:|Caused by:)", l)][:15]
+                      local_cmds.append(r".\gradlew ktlintFormat; .\gradlew ktlintCheck; .\gradlew --stop")
+                  elif sid == "detekt":
+                      hits = [clean_line(l) for l in log_text if l.startswith("e: ") or re.search(r"\.kts?:\d+:\d+:", l)]
+                      stage_errors = hits[:30] or [clean_line(l) for l in log_text if re.search(r"( - \[|IssuesFound:)", l)][:15]
+                      mods = sorted(set(re.findall(r"Task :(core-common|core-network|core-ui|core-update|sample):detekt FAILED", "\n".join(log_text))))
+                      tasks = " ".join(f":{m}:detekt" for m in mods) if mods else "detekt"
+                      local_cmds.append(rf".\gradlew {tasks} --stacktrace; .\gradlew --stop")
+                  elif sid == "unit-tests":
+                      failed_mods = []
+                      for mod in ("core-common", "core-network", "core-ui", "core-update"):
+                          for xml_path in sorted(glob.glob(f"{mod}/build/test-results/**/TEST-*.xml", recursive=True)):
+                              root = ET.parse(xml_path).getroot()
+                              for tc in root.findall(".//testcase"):
+                                  err = tc.find("failure") or tc.find("error")
+                                  if err is not None:
+                                      if mod not in failed_mods:
+                                          failed_mods.append(mod)
+                                      msg = (err.attrib.get("message") or (err.text or "")).strip().splitlines()[:2]
+                                      stage_errors.append(f"[{mod}] {tc.attrib.get('classname')}.{tc.attrib.get('name')}: {' '.join(msg)}")
+                      if not stage_errors:
+                          stage_errors = [clean_line(l) for l in log_text if re.search(r"(^e: |FAILED|Caused by:)", l)][:30]
+                      tasks = " ".join(f":{m}:testDebugUnitTest" for m in failed_mods) if failed_mods else ":core-common:testDebugUnitTest"
+                      local_cmds.append(rf".\gradlew {tasks} --stacktrace; .\gradlew --stop")
+                  elif sid == "sample-debug":
+                      stage_errors = [clean_line(l) for l in log_text if re.search(r"(^e: |ERROR:|Caused by:)", l)][:30]
+                      local_cmds.append(r".\gradlew :sample:assembleDebug --stacktrace; .\gradlew --stop")
+                  elif sid == "sample-release":
+                      stage_errors = [clean_line(l) for l in log_text if re.search(r"(^e: |ERROR:|R8|Missing|Caused by:)", l)][:30]
+                      local_cmds.append(r"# R8 berat di RAM 8 GB; cek log CI dulu. Lokal: .\gradlew :sample:assembleRelease --stacktrace; .\gradlew --stop")
+                  if multi and stage_errors:
+                      error_lines.extend(f"[{stage_label}] {line}" for line in stage_errors)
+                  else:
+                      error_lines.extend(stage_errors)
           else:
               slabel = "Setup / Infra"
               local_cmds = ["# Cek log step setup di GitHub Actions."]
 
-          trimmed_error = "\n".join(error_lines[:20]) if error_lines else "(Cek log lengkap CI)"
+          trimmed_error = "\n".join(error_lines[:40]) if error_lines else "(Cek log lengkap CI)"
           lines.extend([
               "",
               "### 📋 Konteks Ringkas (Siap Copy-Paste ke Agent)",
