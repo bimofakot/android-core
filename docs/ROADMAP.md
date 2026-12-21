@@ -16,7 +16,7 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 | **`v0.4.2`** | Selesai | Hardening keamanan dasar, kualitas CI (`ktlint` + `detekt`), dan baseline Detekt awal. |
 | **`v0.4.3`** | Selesai | Pembersihan 55 temuan Detekt hingga 0, 14 unit test JVM `:core-ui`, audit `consumer-rules.pro`, dan kerapian `sample/`. |
 | **`v0.4.4`** | Selesai | Refactor API publik (`BugReportRepository`, error terstruktur `:core-network`, locale `LocaleFormatters`), kontrak `versionTag`, & Compose UI test `:core-ui`. |
-| **`v0.5.0`** | Terencana | Modul baru `:core-update` untuk siklus *self-update* APK. |
+| **`v0.5.0`** | Selesai | Modul baru `:core-update` (*UI-agnostic*) untuk siklus *self-update* APK. |
 | **`v0.6.0`** | Terencana | Pilot integrasi nyata ke 1 aplikasi (`v0.6.x`), lalu migrasi ke seluruh ekosistem. |
 | **`v1.0.0`** | Target Stabil | Penguncian kontrak API (`abiValidation`), dokumentasi publik, dan standar integrasi lintas repo. |
 
@@ -83,18 +83,17 @@ Seluruh item refactor API publik, kontrak KDoc `versionTag` (tanpa prefix `v`), 
 
 ---
 
-## `v0.5.0` — Modul Baru `:core-update`
+## `v0.5.0` — Modul Baru `:core-update` (*UI-Agnostic*)
 
-Menyatukan siklus *self-update* APK ke dalam modul khusus (`online` + API sistem Android) agar tidak terduplikasi di setiap aplikasi:
+Menyatukan siklus *self-update* APK ke dalam modul khusus (`online` + API sistem Android, hanya bergantung pada `:core-network` dan `:core-common`, tanpa `:core-ui` dan tanpa `WorkManager` — menyediakan `suspend` API yang siap dipanggil dari `CoroutineWorker` aplikasi):
 
-- [ ] Pengecekan versi via GitHub REST API, `ETag`, dan fallback `version.json`.
-- [ ] `Sha256Verifier` berbasis `MessageDigest` (melengkapi `Sha256SumsParser`).
-- [ ] Verifikasi *package name*, `versionCode`, dan sertifikat penandatangan APK sebelum pemasangan.
-- [ ] Pola unduh aman ke file sementara `.part`, lalu *rename* setelah lolos verifikasi.
-- [ ] Integrasi `PackageInstaller` session dan `BroadcastReceiver` *(catatan Android 11: dialog konfirmasi pemasangan sistem tetap muncul pada setiap pembaruan)*.
-- [ ] Opsional: helper *worker* notifikasi pembaruan.
-- [ ] Kelengkapan `consumer-rules.pro` untuk `:core-update`.
-- [ ] Pemetaan `ReleaseUpdateInfo` → `UpdatePromptState` menormalisasi `versionTag` (tanpa prefix `v`) dengan `SemVerComparator.normalizeVersionTag`, sesuai kontrak KDoc `UpdatePromptState.versionTag`.
+- [x] Pengecekan versi via GitHub REST API, `ETag`, dan skema kanonik `version.json` + alias fallback (`VersionJsonParser`, `UpdateChecker`).
+- [x] `Sha256Verifier` berbasis `MessageDigest` (melengkapi `Sha256SumsParser`).
+- [x] Verifikasi *package name*, `versionCode`, dan sertifikat penandatangan APK sebelum pemasangan (`ApkVerifier`).
+- [x] Pola unduh aman ke file sementara `.part`, lalu *rename* setelah lolos verifikasi (`SafeApkDownloader`).
+- [x] Integrasi `PackageInstaller` session dan `BroadcastReceiver` (`ApkInstaller`, `UpdateInstallReceiver`) *(catatan Android 11: dialog konfirmasi pemasangan sistem tetap muncul pada setiap pembaruan)*.
+- [x] Kelengkapan `consumer-rules.pro` untuk `:core-update`.
+- [x] Contoh pemetaan `ReleaseUpdateInfo` → `UpdatePromptState.Available` di `:sample` (`UpdatePromptMapper`) yang menormalisasi `versionTag` (tanpa prefix `v`) dengan `SemVerComparator.normalizeVersionTag`, sesuai kontrak KDoc `UpdatePromptState.versionTag`.
 
 ---
 

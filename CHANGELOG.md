@@ -4,6 +4,19 @@ Semua perubahan penting pada proyek `bimofakot/android-core` dicatat di file ini
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-21
+
+### Added
+- **`:core-update`**: Modul baru *UI-agnostic* untuk siklus *self-update* APK (`Sha256Verifier`, `ApkVerifier`, `VersionJsonParser`, `UpdateChecker`, `SafeApkDownloader`, `ApkInstaller`, `UpdateInstallReceiver`, dan `consumer-rules.pro`).
+- **`:sample`**: Menambahkan dependensi `:core-update` dan `UpdatePromptMapper` sebagai contoh pemetaan `ReleaseUpdateInfo` ke `UpdatePromptState.Available`.
+
+### Changed
+- **CI (`.github/workflows/ci.yml`)**: Menjalankan `ktlint`, `detekt`, dan `unit-tests` dengan `continue-on-error: true` agar seluruh error tertangkap sekaligus, serta memperbarui ringkasan gagal untuk menampilkan semua tahap yang gagal.
+- **Publish (`.github/workflows/publish-packages.yml`)**: Menambahkan publikasi `:core-update` ke GitHub Packages beserta ringkasan dan panduan debug-nya.
+- Menaikkan versi terpusat di root `build.gradle.kts` ke `0.5.0` serta menyinkronkan `README.md` dan `docs/ROADMAP.md`.
+
+[0.5.0]: https://github.com/bimofakot/android-core/compare/v0.4.4...v0.5.0
+
 ## [0.4.4] - 2026-12-21
 
 ### Added
