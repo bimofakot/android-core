@@ -15,7 +15,7 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 | **`v0.1.0 – v0.4.1`** | Selesai | Fondasi modul (`:core-common`, `:core-network`, `:core-ui`, `:sample`), perbaikan publishing, dan *dual publish*. |
 | **`v0.4.2`** | Selesai | Hardening keamanan dasar, kualitas CI (`ktlint` + `detekt`), dan baseline Detekt awal. |
 | **`v0.4.3`** | Selesai | Pembersihan 55 temuan Detekt hingga 0, 14 unit test JVM `:core-ui`, audit `consumer-rules.pro`, dan kerapian `sample/`. |
-| **`v0.4.4+`** | Terencana | Refactor API publik (`BugReportRepository`, error terstruktur `:core-network`, locale `LocaleFormatters`) & Compose UI test `:core-ui`. |
+| **`v0.4.4`** | Selesai | Refactor API publik (`BugReportRepository`, error terstruktur `:core-network`, locale `LocaleFormatters`), kontrak `versionTag`, & Compose UI test `:core-ui`. |
 | **`v0.5.0`** | Terencana | Modul baru `:core-update` untuk siklus *self-update* APK. |
 | **`v0.6.0`** | Terencana | Pilot integrasi nyata ke 1 aplikasi (`v0.6.x`), lalu migrasi ke seluruh ekosistem. |
 | **`v1.0.0`** | Target Stabil | Penguncian kontrak API (`abiValidation`), dokumentasi publik, dan standar integrasi lintas repo. |
@@ -39,7 +39,7 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 
 ## `v0.4.2` — Hardening, Kualitas CI & Penyelesaian Detekt
 
-**Status saat ini:** CI belum hijau — `ktlintCheck` lolos pada commit `e8c0584`, sedangkan `:core-network:detekt` masih gagal dengan **55 issues** bawaan (konfigurasi `config/detekt/detekt.yml` belum tersedia di root).
+**Status saat ini:** Selesai — CI hijau dan seluruh 55 temuan Detekt pada baseline awal telah dibersihkan hingga 0 pada `v0.4.3`.
 
 **Cakupan perubahan:**
 - Mengaktifkan `detekt` dan `ktlint` di seluruh subproject serta `.github/workflows/ci.yml`, dan menghubungkan `:core-ui` ke `:sample` (uji R8).
@@ -48,13 +48,13 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 
 **Checklist penyelesaian `v0.4.2`:**
 - [x] `ktlintCheck` lolos di CI (commit `e8c0584`).
-- [ ] Menambahkan *Detekt baseline* sementara untuk 55 temuan lama di 4 file `:core-network` (tanpa membungkam temuan baru):
+- [x] Menambahkan *Detekt baseline* sementara untuk 55 temuan lama di 4 file `:core-network` (tanpa membungkam temuan baru):
   - `BugReportRepository.kt` (`MagicNumber`, `LongMethod`, `CyclomaticComplexMethod`, `ReturnCount`, `MaxLineLength`)
   - `GitHubUpdateClient.kt` (`MaxLineLength`, `CyclomaticComplexMethod`, `LongMethod`, `MagicNumber`, `TooGenericExceptionCaught`, `ReturnCount`, `ComplexCondition`, `LoopWithTooManyJumpStatements`)
   - `SemVerComparator.kt` (`CyclomaticComplexMethod`, `ReturnCount`, `StringShouldBeRawString`)
   - `Sha256SumsParser.kt` (`ReturnCount`, `LoopWithTooManyJumpStatements`)
-- [ ] Memastikan seluruh task CI di `main` hijau (`ktlintCheck`, `detekt`, unit test, `:sample:assembleDebug`, `:sample:assembleRelease`).
-- [ ] Memperbarui dokumentasi rilis, menerbitkan GitHub Release `v0.4.2`, dan memverifikasi build hijau di JitPack serta GitHub Packages.
+- [x] Memastikan seluruh task CI di `main` hijau (`ktlintCheck`, `detekt`, unit test, `:sample:assembleDebug`, `:sample:assembleRelease`).
+- [x] Memperbarui dokumentasi rilis, menerbitkan GitHub Release `v0.4.2`, dan memverifikasi build hijau di JitPack serta GitHub Packages.
 
 ---
 
@@ -72,13 +72,13 @@ Menyelesaikan temuan audit dan utang teknis **tanpa mengubah kontrak API publik*
 
 ---
 
-## `v0.4.4+` — Refactor API Publik & Compose UI Test
+## `v0.4.4` — Refactor API Publik & Compose UI Test
 
-Item berikut ditunda ke siklus berikutnya karena menyentuh kontrak API publik atau membutuhkan perangkat/emulator UI:
+Seluruh item refactor API publik, kontrak KDoc `versionTag` (tanpa prefix `v`), dan Compose UI test `:core-ui` telah selesai:
 
-- [ ] Memisahkan tanggung jawab di `BugReportRepository` (jaringan, kompresi gambar, dan pembuatan intent email).
-- [ ] Mengembalikan tipe error terstruktur dari `:core-network` agar UI dapat memetakan pesan sesuai bahasa (ID/EN).
-- [ ] Menambahkan fleksibilitas dukungan locale di luar `id-ID` pada `LocaleFormatters`.
+- [x] Memisahkan tanggung jawab di `BugReportRepository` (jaringan, kompresi gambar, dan pembuatan intent email).
+- [x] Mengembalikan tipe error terstruktur dari `:core-network` agar UI dapat memetakan pesan sesuai bahasa (ID/EN).
+- [x] Menambahkan fleksibilitas dukungan locale di luar `id-ID` pada `LocaleFormatters`.
 - [x] Menambahkan Compose UI test untuk `:core-ui` (Robolectric di JVM, tanpa emulator).
 
 ---
