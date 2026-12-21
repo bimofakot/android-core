@@ -31,15 +31,171 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
 
-      - name: Publish semua modul ke GitHub Packages
+      - name: Beri izin eksekusi gradlew & siapkan folder log
+        run: |
+          chmod +x ./gradlew
+          mkdir -p "$RUNNER_TEMP/publish-logs"
+
+      - name: Publish :core-common ke GitHub Packages
+        id: pub-core-common
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          chmod +x ./gradlew
-          ./gradlew \
-            :core-common:publishReleasePublicationToGitHubPackagesRepository \
-            :core-network:publishReleasePublicationToGitHubPackagesRepository \
-            :core-ui:publishReleasePublicationToGitHubPackagesRepository \
-            --stacktrace
+          set -o pipefail
+          ./gradlew :core-common:publishReleasePublicationToGitHubPackagesRepository --no-parallel --stacktrace 2>&1 | tee "$RUNNER_TEMP/publish-logs/core-common.log"
+
+      - name: Publish :core-network ke GitHub Packages
+        id: pub-core-network
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          ./gradlew :core-network:publishReleasePublicationToGitHubPackagesRepository --no-parallel --stacktrace 2>&1 | tee "$RUNNER_TEMP/publish-logs/core-network.log"
+
+      - name: Publish :core-ui ke GitHub Packages
+        id: pub-core-ui
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          ./gradlew :core-ui:publishReleasePublicationToGitHubPackagesRepository --no-parallel --stacktrace 2>&1 | tee "$RUNNER_TEMP/publish-logs/core-ui.log"
+
+      # --- Summary Saat Hijau ---
+      - name: Ringkasan Publish (Hijau)
+        if: success()
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          SHORT_SHA: ${{ github.sha }}
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+
+          version = os.environ["REF_NAME"]
+          if os.path.exists("build.gradle.kts"):
+              content = open("build.gradle.kts", encoding="utf-8").read()
+              m = re.search(r'^\s*version\s*=\s*"([^"]+)"', content, re.MULTILINE)
+              if m:
+                  version = m.group(1)
+
+          lines = [
+              f"## ✅ Publish GitHub Packages Hijau — `{os.environ['REF_NAME']}`",
+              f"- **Trigger:** `{os.environ['EVENT_NAME']}` | **Commit:** `{os.environ['SHORT_SHA'][:7]}` | **Versi:** `{version}`",
+              "",
+              "| Modul | Status | Koordinat Maven |",
+              "| :--- | :--- | :--- |",
+          ]
+          for mod in ("core-common", "core-network", "core-ui"):
+              lines.append(f"| `{mod}` | ✅ Terbit | `com.github.bimofakot.android-core:{mod}:{version}` |")
+
+          lines.extend([
+              "",
+              f"📦 Lihat paket di [GitHub Packages](https://github.com/{os.environ['REPO_NAME']}/packages).",
+          ])
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          PY
+
+      # --- Summary Saat Merah ---
+      - name: Ringkasan Publish & Panduan Debug (Gagal)
+        if: failure()
+        env:
+          STEP_COMMON: ${{ steps.pub-core-common.outcome }}
+          STEP_NETWORK: ${{ steps.pub-core-network.outcome }}
+          STEP_UI: ${{ steps.pub-core-ui.outcome }}
+          PUBLISH_LOG_DIR: ${{ runner.temp }}/publish-logs
+          REPO_NAME: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+
+          stages = [
+              ("core-common", os.environ["STEP_COMMON"], "core-common.log"),
+              ("core-network", os.environ["STEP_NETWORK"], "core-network.log"),
+              ("core-ui", os.environ["STEP_UI"], "core-ui.log"),
+          ]
+          badge = {
+              "success": "✅ Terbit",
+              "failure": "❌ Gagal",
+              "skipped": "⏭️ Dilewati",
+              "cancelled": "⚪ Dibatalkan",
+          }
+          failed_stage = next((s for s in stages if s[1] == "failure"), None)
+          repo_short = os.environ["REPO_NAME"].split("/")[-1]
+          ws_prefix = f"/home/runner/work/{repo_short}/{repo_short}/"
+
+          def clean_line(text):
+              return text.replace(ws_prefix, "")
+
+          lines = [
+              f"## ❌ Publish GitHub Packages Gagal — `{os.environ['REF_NAME']}`",
+              f"- **Trigger:** `{os.environ['EVENT_NAME']}` | **Run:** [Lihat log lengkap]({os.environ['RUN_URL']})",
+              "",
+              "| Modul | Status |",
+              "| :--- | :--- |",
+          ]
+          for mod, outcome, _ in stages:
+              lines.append(f"| `{mod}` | {badge.get(outcome, outcome)} |")
+
+          error_lines = []
+          log_raw = ""
+          if failed_stage:
+              failed_mod, _, log_name = failed_stage
+              log_path = os.path.join(os.environ["PUBLISH_LOG_DIR"], log_name)
+              if os.path.exists(log_path):
+                  log_raw = open(log_path, encoding="utf-8", errors="replace").read()
+                  log_lines = log_raw.splitlines()
+                  error_lines = [
+                      clean_line(l)
+                      for l in log_lines
+                      if re.search(r"(Could not PUT|status code|FAILURE:|Caused by:|HTTP)", l)
+                  ][:20]
+          else:
+              failed_mod = "Setup / Infra"
+
+          trimmed_error = "\n".join(error_lines) if error_lines else "(Cek log lengkap GitHub Actions)"
+
+          if "409" in log_raw or "Conflict" in log_raw:
+              recovery_steps = [
+                  "- Terdeteksi error `409 Conflict`: versi ini kemungkinan sudah terunggah sebagian di tab **Packages**.",
+                  "- Buka tab **Packages** di repositori, hapus versi tersebut melalui **Manage versions -> Delete**.",
+                  "- Setelah dihapus, jalankan **Re-run all jobs** pada workflow ini.",
+              ]
+          elif "401" in log_raw or "403" in log_raw:
+              recovery_steps = [
+                  "- Terdeteksi error autentikasi/otorisasi (`401`/`403`).",
+                  "- Pastikan `permissions: packages: write` aktif di workflow dan `GITHUB_TOKEN` memiliki izin tulis ke GitHub Packages.",
+              ]
+          else:
+              recovery_steps = [
+                  "- Periksa detail error pada log lengkap GitHub Actions di atas.",
+                  "- Setelah penyebabnya diperbaiki, jalankan **Re-run failed jobs**.",
+              ]
+
+          lines.extend([
+              "",
+              "### 📋 Konteks Ringkas (Siap Copy-Paste ke Agent)",
+              "```text",
+              f"Repo: {os.environ['REPO_NAME']} | Branch/Tag: {os.environ['REF_NAME']} | Modul Gagal: {failed_mod}",
+              f"Run: {os.environ['RUN_URL']}",
+              trimmed_error,
+              "```",
+              "",
+              "### 💡 Langkah Pemulihan",
+              *recovery_steps,
+          ])
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          PY
