@@ -4,6 +4,26 @@ Semua perubahan penting pada proyek `bimofakot/android-core` dicatat di file ini
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## [0.4.4] - 2026-12-21
+
+### Added
+- **`:core-common` — `LocaleFormatters`**: Menambahkan overload tanpa `Context` serta memastikan parameter `locale` dihormati pada pemformatan ukuran file dan persentase.
+- **`:core-network`**: Menambahkan tipe error terstruktur pada `GitHubUpdateClient` (`UpdateCheckErrorReason`, `UpdateDownloadErrorReason`, serta properti `reason` pada `GitHubReleaseCheckResult.IncompleteRelease` & `NetworkError`) dan `BugReportRepository` (`BugReportValidationError`, `BugReportSubmitError`, `BugReportValidationResult.Invalid`, `BugReportSubmitOutcome.Failed`).
+
+### Changed
+- **`:core-network`**: Memecah tanggung jawab `BugReportRepository` menjadi komponen terpisah di paket `com.massbim.core.network.report`: `BugReportTransport` (`CloudflareWorkerBugReportTransport`), `BugReportAttachmentProcessor`, `BugReportPayloadBuilder`, `BugReportEmailIntentFactory`, dan `BugReportRepository`.
+- **`:core-ui`**: Menetapkan kontrak KDoc pada `UpdatePromptState.versionTag` bahwa nilai versi harus tanpa prefix `"v"` (mis. `"0.5.0"`) karena resource string menambahkan prefix `"v"` secara langsung.
+
+### Tests
+- **`:core-common`**: Menambahkan unit test lintas locale pada `LocaleFormattersTest`.
+- **`:core-network`**: Memperluas cakupan unit test pada `BugReportRepositoryTest` dan `UpdateUtilsTest`.
+- **`:core-ui`**: Menambahkan 12 Compose UI test berbasis Robolectric (berjalan di JVM tanpa emulator) untuk `ChangelogCategoryBadge`, `ChangelogGreetingDialog`, `ChangelogTimeline`, `BugReportForm`, dan `UpdateAvailableSheet` sehingga total unit test `:core-ui` menjadi 26 dan seluruhnya lolos.
+
+### Maintenance & Documentation
+- Memperbarui `AGENTS.md`, `docs/ROADMAP.md`, dan `README.md`, serta menaikkan versi terpusat ke `0.4.4`.
+
+[0.4.4]: https://github.com/bimofakot/android-core/compare/v0.4.3...v0.4.4
+
 ## [0.4.3] - 2026-12-20
 
 ### Added
@@ -35,7 +55,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ### Maintenance & Documentation
 - Menaikkan versi terpusat ke `0.4.2` dan memperbarui `README.md` serta `CHANGELOG.md`.
 
-[0.4.2]: [https://github.com/bimofakot/android-core/compare/v0.4.1...v0.4.2](https://github.com/bimofakot/android-core/compare/v0.4.1...v0.4.2)
+[0.4.2]: https://github.com/bimofakot/android-core/compare/v0.4.1...v0.4.2
 
 ## [0.4.1] - 2026-12-19
 
@@ -54,7 +74,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), da
 ### Maintenance & Documentation
 - Memperbarui `README.md`, `CHANGELOG.md` (termasuk entri `v0.4.0`), dan `RELEASING.md`.
 
-[0.4.1]: [https://github.com/bimofakot/android-core/compare/v0.4.0...v0.4.1](https://github.com/bimofakot/android-core/compare/v0.4.0...v0.4.1)
+[0.4.1]: https://github.com/bimofakot/android-core/compare/v0.4.0...v0.4.1
 
 ## [0.4.0] - 2026-12-19
 
