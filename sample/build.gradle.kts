@@ -64,6 +64,7 @@ dependencies {
     implementation(project(":core-common"))
     implementation(project(":core-network"))
     implementation(project(":core-ui"))
+    implementation(project(":core-update"))
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)

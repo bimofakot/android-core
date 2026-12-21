@@ -10,7 +10,7 @@ plugins {
 
 subprojects {
     group = "com.github.bimofakot.android-core"
-    version = "0.4.4"
+    version = "0.5.0"
 
     apply(plugin = "dev.detekt")
     apply(plugin = "org.jlleitschuh.gradle.ktlint")

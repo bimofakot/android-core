@@ -66,6 +66,15 @@ jobs:
           set -o pipefail
           ./gradlew :core-ui:publishReleasePublicationToGitHubPackagesRepository --no-parallel --stacktrace 2>&1 | tee "$RUNNER_TEMP/publish-logs/core-ui.log"
 
+      - name: Publish :core-update ke GitHub Packages
+        id: pub-core-update
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          ./gradlew :core-update:publishReleasePublicationToGitHubPackagesRepository --no-parallel --stacktrace 2>&1 | tee "$RUNNER_TEMP/publish-logs/core-update.log"
+
       # --- Summary Saat Hijau ---
       - name: Ringkasan Publish (Hijau)
         if: success()
@@ -92,7 +101,7 @@ jobs:
               "| Modul | Status | Koordinat Maven |",
               "| :--- | :--- | :--- |",
           ]
-          for mod in ("core-common", "core-network", "core-ui"):
+          for mod in ("core-common", "core-network", "core-ui", "core-update"):
               lines.append(f"| `{mod}` | ✅ Terbit | `com.github.bimofakot.android-core:{mod}:{version}` |")
 
           lines.extend([
@@ -111,6 +120,7 @@ jobs:
           STEP_COMMON: ${{ steps.pub-core-common.outcome }}
           STEP_NETWORK: ${{ steps.pub-core-network.outcome }}
           STEP_UI: ${{ steps.pub-core-ui.outcome }}
+          STEP_UPDATE: ${{ steps.pub-core-update.outcome }}
           PUBLISH_LOG_DIR: ${{ runner.temp }}/publish-logs
           REPO_NAME: ${{ github.repository }}
           REF_NAME: ${{ github.ref_name }}
@@ -124,6 +134,7 @@ jobs:
               ("core-common", os.environ["STEP_COMMON"], "core-common.log"),
               ("core-network", os.environ["STEP_NETWORK"], "core-network.log"),
               ("core-ui", os.environ["STEP_UI"], "core-ui.log"),
+              ("core-update", os.environ["STEP_UPDATE"], "core-update.log"),
           ]
           badge = {
               "success": "✅ Terbit",
