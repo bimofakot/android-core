@@ -25,12 +25,12 @@ class ChangelogGreetingDialogTest {
             headline = "Fitur Baru Tersedia!",
             summary = "Ringkasan rilis",
             items =
-                listOf(
-                    ChangelogItemModel(
-                        category = ChangelogCategory.FEATURE,
-                        title = "Pembaruan UI",
-                    ),
-                ),
+            listOf(
+                ChangelogItemModel(
+                    category = ChangelogCategory.FEATURE,
+                    title = "Pembaruan UI"
+                )
+            )
         )
 
     @Test
@@ -40,7 +40,7 @@ class ChangelogGreetingDialogTest {
                 ChangelogGreetingDialog(
                     release = sampleRelease,
                     onOpenFullChangelog = {},
-                    onDismiss = {},
+                    onDismiss = {}
                 )
             }
         }
@@ -60,7 +60,7 @@ class ChangelogGreetingDialogTest {
                 ChangelogGreetingDialog(
                     release = sampleRelease,
                     onOpenFullChangelog = { openFullClicked = true },
-                    onDismiss = { dismissClicked = true },
+                    onDismiss = { dismissClicked = true }
                 )
             }
         }

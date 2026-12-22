@@ -14,7 +14,7 @@ android {
             release(
                 libs.versions.compileSdk
                     .get()
-                    .toInt(),
+                    .toInt()
             ) {
                 minorApiLevel = 2
             }

@@ -12,9 +12,11 @@ public object BugReportEmailIntentFactory {
     public fun buildFallbackEmailIntent(
         context: Context,
         config: BugReportConfig,
-        request: BugReportSubmissionRequest,
+        request: BugReportSubmissionRequest
     ): Intent {
-        val subject = "[${config.appName} v${request.versionName}] Laporan: ${request.categoryLabel.ifBlank { "Masalah" }}"
+        val subject = "[${config.appName} v${request.versionName}] Laporan: ${request.categoryLabel.ifBlank {
+            "Masalah"
+        }}"
         val body = buildEmailBody(request)
         val attachmentUris = collectAttachmentUris(context, config, request)
 
@@ -37,28 +39,27 @@ public object BugReportEmailIntentFactory {
         }
     }
 
-    private fun buildEmailBody(request: BugReportSubmissionRequest): String =
-        buildString {
-            appendLine(request.message.trim())
-            if (request.replyEmail.isNotBlank()) {
-                appendLine()
-                appendLine("Email Balasan: ${request.replyEmail.trim()}")
-            }
-            if (request.includeDiagnostics && request.diagnosticsSummary.isNotBlank()) {
-                appendLine()
-                appendLine(request.diagnosticsSummary)
-            }
-            if (request.includeCrashLog && !request.crashLogText.isNullOrBlank()) {
-                appendLine()
-                appendLine("=== Log Crash Terakhir ===")
-                appendLine(request.crashLogText.take(MAX_FALLBACK_CRASH_LOG_LENGTH))
-            }
+    private fun buildEmailBody(request: BugReportSubmissionRequest): String = buildString {
+        appendLine(request.message.trim())
+        if (request.replyEmail.isNotBlank()) {
+            appendLine()
+            appendLine("Email Balasan: ${request.replyEmail.trim()}")
         }
+        if (request.includeDiagnostics && request.diagnosticsSummary.isNotBlank()) {
+            appendLine()
+            appendLine(request.diagnosticsSummary)
+        }
+        if (request.includeCrashLog && !request.crashLogText.isNullOrBlank()) {
+            appendLine()
+            appendLine("=== Log Crash Terakhir ===")
+            appendLine(request.crashLogText.take(MAX_FALLBACK_CRASH_LOG_LENGTH))
+        }
+    }
 
     private fun collectAttachmentUris(
         context: Context,
         config: BugReportConfig,
-        request: BugReportSubmissionRequest,
+        request: BugReportSubmissionRequest
     ): ArrayList<Uri> {
         val attachmentUris = ArrayList<Uri>()
         val authority =

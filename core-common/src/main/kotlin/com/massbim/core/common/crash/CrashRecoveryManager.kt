@@ -11,10 +11,7 @@ import java.util.Locale
 /**
  * Snapshot of a previously captured crash log stored in the app directory.
  */
-public data class CrashRecoveryReport(
-    public val summaryText: String,
-    public val capturedAtMillis: Long,
-)
+public data class CrashRecoveryReport(public val summaryText: String, public val capturedAtMillis: Long)
 
 /**
  * Captures uncaught exceptions into `last_crash.txt` synchronously before handing off
@@ -38,12 +35,7 @@ public object CrashRecoveryManager {
      * Stores the crash log in [Context.getNoBackupFilesDir] so the system does not purge it
      * like `cacheDir`.
      */
-    public fun install(
-        context: Context,
-        appName: String,
-        versionName: String,
-        versionCode: Int,
-    ) {
+    public fun install(context: Context, appName: String, versionName: String, versionCode: Int) {
         if (installed) return
         synchronized(this) {
             if (installed) return
@@ -59,7 +51,7 @@ public object CrashRecoveryManager {
                         threadName = thread.name,
                         throwable = throwable,
                         versionName = versionName,
-                        versionCode = versionCode,
+                        versionCode = versionCode
                     )
                 }
                 previousHandler?.uncaughtException(thread, throwable)
@@ -88,7 +80,7 @@ public object CrashRecoveryManager {
         if (text.isEmpty()) return null
         return CrashRecoveryReport(
             summaryText = text,
-            capturedAtMillis = file.lastModified(),
+            capturedAtMillis = file.lastModified()
         )
     }
 
@@ -106,7 +98,7 @@ public object CrashRecoveryManager {
         throwable: Throwable,
         versionName: String,
         versionCode: Int,
-        timestampMillis: Long = System.currentTimeMillis(),
+        timestampMillis: Long = System.currentTimeMillis()
     ) {
         if (!cacheDir.exists()) cacheDir.mkdirs()
         val formatted =
@@ -116,7 +108,7 @@ public object CrashRecoveryManager {
                 throwable = throwable,
                 versionName = versionName,
                 versionCode = versionCode,
-                timestampMillis = timestampMillis,
+                timestampMillis = timestampMillis
             )
         val bytes =
             formatted.toByteArray(Charsets.UTF_8).let { raw ->
@@ -136,7 +128,7 @@ public object CrashRecoveryManager {
         throwable: Throwable,
         versionName: String,
         versionCode: Int,
-        timestampMillis: Long = System.currentTimeMillis(),
+        timestampMillis: Long = System.currentTimeMillis()
     ): String {
         val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US)
         val safeMessage = sanitizeMessage(throwable.message, maxLength = 300)
@@ -145,7 +137,9 @@ public object CrashRecoveryManager {
             appendLine("$appName Crash Report")
             appendLine("Timestamp: ${formatter.format(Date(timestampMillis))}")
             appendLine("App: $versionName ($versionCode)")
-            appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT})")
+            appendLine(
+                "Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT})"
+            )
             appendLine("Thread: $threadName")
             appendLine("Exception: ${throwable.javaClass.name}: $safeMessage")
             appendLine("Stacktrace:")
@@ -163,13 +157,9 @@ public object CrashRecoveryManager {
         }.trimEnd()
     }
 
-    private fun sanitizeMessage(
-        raw: String?,
-        maxLength: Int,
-    ): String =
-        (raw ?: "-")
-            .replace(APP_PATH_REGEX, "<app-path>")
-            .replace(STORAGE_PATH_REGEX, "<storage-path>")
-            .replace(CONTENT_URI_REGEX, "<content-uri>")
-            .take(maxLength)
+    private fun sanitizeMessage(raw: String?, maxLength: Int): String = (raw ?: "-")
+        .replace(APP_PATH_REGEX, "<app-path>")
+        .replace(STORAGE_PATH_REGEX, "<storage-path>")
+        .replace(CONTENT_URI_REGEX, "<content-uri>")
+        .take(maxLength)
 }

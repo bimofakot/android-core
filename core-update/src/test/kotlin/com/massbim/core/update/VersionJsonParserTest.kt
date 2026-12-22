@@ -18,7 +18,7 @@ public class VersionJsonParserTest {
             repo = "android-core",
             apkNamePrefix = "Sample",
             userAgentAppName = "SampleApp",
-            currentVersionName = "0.4.0",
+            currentVersionName = "0.4.0"
         )
 
     @Test

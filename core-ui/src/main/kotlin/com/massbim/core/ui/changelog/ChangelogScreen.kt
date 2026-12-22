@@ -47,14 +47,14 @@ private object ChangelogDefaults {
 public enum class ChangelogCategory {
     FEATURE,
     IMPROVEMENT,
-    FIX,
+    FIX
 }
 
 @Immutable
 public data class ChangelogItemModel(
     public val category: ChangelogCategory,
     public val title: String,
-    public val detail: String = "",
+    public val detail: String = ""
 )
 
 @Immutable
@@ -63,7 +63,7 @@ public data class ChangelogReleaseModel(
     public val dateLabel: String,
     public val headline: String,
     public val summary: String = "",
-    public val items: List<ChangelogItemModel>,
+    public val items: List<ChangelogItemModel>
 )
 
 @Composable
@@ -71,29 +71,29 @@ public fun ChangelogTimeline(
     currentVersionName: String,
     releases: List<ChangelogReleaseModel>,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
             modifier =
-                Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 760.dp),
+            Modifier
+                .fillMaxSize()
+                .widthIn(max = 760.dp),
             contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             itemsIndexed(
                 items = releases,
-                key = { _, release -> release.versionName },
+                key = { _, release -> release.versionName }
             ) { index, release ->
                 TimelineReleaseRow(
                     release = release,
                     isLatest = index == 0,
                     isInstalled = release.versionName == currentVersionName,
-                    isLast = index == releases.lastIndex,
+                    isLast = index == releases.lastIndex
                 )
             }
             item { Spacer(modifier = Modifier.height(16.dp)) }
@@ -106,23 +106,23 @@ private fun TimelineReleaseRow(
     release: ChangelogReleaseModel,
     isLatest: Boolean,
     isInstalled: Boolean,
-    isLast: Boolean,
+    isLast: Boolean
 ) {
     val dotColor = if (isLatest) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
     val lineColor = MaterialTheme.colorScheme.outlineVariant
 
     Row(
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Canvas(
             modifier =
-                Modifier
-                    .width(20.dp)
-                    .fillMaxHeight(),
+            Modifier
+                .width(20.dp)
+                .fillMaxHeight()
         ) {
             val centerX = size.width / 2f
             val nodeY = 24.dp.toPx()
@@ -131,88 +131,88 @@ private fun TimelineReleaseRow(
                     color = lineColor,
                     start = Offset(centerX, nodeY),
                     end = Offset(centerX, size.height),
-                    strokeWidth = 2.dp.toPx(),
+                    strokeWidth = 2.dp.toPx()
                 )
             }
             if (isLatest) {
                 drawCircle(
                     color = dotColor.copy(alpha = 0.2f),
                     radius = 9.dp.toPx(),
-                    center = Offset(centerX, nodeY),
+                    center = Offset(centerX, nodeY)
                 )
             }
             drawCircle(
                 color = dotColor,
                 radius = 5.dp.toPx(),
-                center = Offset(centerX, nodeY),
+                center = Offset(centerX, nodeY)
             )
         }
 
         Card(
             modifier =
-                Modifier
-                    .weight(1f)
-                    .padding(bottom = 14.dp),
+            Modifier
+                .weight(1f)
+                .padding(bottom = 14.dp),
             colors =
-                CardDefaults.cardColors(
-                    containerColor =
-                        if (isLatest) {
-                            MaterialTheme.colorScheme.surfaceContainerLowest
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                ),
-            shape = MaterialTheme.shapes.medium,
+            CardDefaults.cardColors(
+                containerColor =
+                if (isLatest) {
+                    MaterialTheme.colorScheme.surfaceContainerLowest
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                }
+            ),
+            shape = MaterialTheme.shapes.medium
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = "v${release.versionName}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         if (isLatest) {
                             ChangelogStatusBadge(
                                 text = stringResource(R.string.massbim_changelog_badge_latest),
-                                isPrimary = true,
+                                isPrimary = true
                             )
                         }
                         if (isInstalled) {
                             ChangelogStatusBadge(
                                 text = stringResource(R.string.massbim_changelog_badge_installed),
-                                isPrimary = false,
+                                isPrimary = false
                             )
                         }
                     }
                     Text(
                         text = release.dateLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 Text(
                     text = release.headline,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 if (release.summary.isNotBlank()) {
                     Text(
                         text = release.summary,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -223,13 +223,13 @@ private fun TimelineReleaseRow(
                             Text(
                                 text = item.title,
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.SemiBold
                             )
                             if (item.detail.isNotBlank()) {
                                 Text(
                                     text = item.detail,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -241,71 +241,65 @@ private fun TimelineReleaseRow(
 }
 
 @Composable
-private fun ChangelogStatusBadge(
-    text: String,
-    isPrimary: Boolean,
-) {
+private fun ChangelogStatusBadge(text: String, isPrimary: Boolean) {
     Surface(
         shape = MaterialTheme.shapes.extraSmall,
         color =
-            if (isPrimary) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.secondaryContainer
-            },
+        if (isPrimary) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer
+        }
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color =
-                if (isPrimary) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                },
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            if (isPrimary) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            },
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
 }
 
 @Composable
-public fun ChangelogCategoryBadge(
-    category: ChangelogCategory,
-    modifier: Modifier = Modifier,
-) {
+public fun ChangelogCategoryBadge(category: ChangelogCategory, modifier: Modifier = Modifier) {
     val (bgColor, textColor, labelRes) =
         when (category) {
             ChangelogCategory.FEATURE ->
                 Triple(
                     MaterialTheme.colorScheme.primaryContainer,
                     MaterialTheme.colorScheme.onPrimaryContainer,
-                    R.string.massbim_changelog_cat_feature,
+                    R.string.massbim_changelog_cat_feature
                 )
             ChangelogCategory.IMPROVEMENT ->
                 Triple(
                     MaterialTheme.colorScheme.secondaryContainer,
                     MaterialTheme.colorScheme.onSecondaryContainer,
-                    R.string.massbim_changelog_cat_improvement,
+                    R.string.massbim_changelog_cat_improvement
                 )
             ChangelogCategory.FIX ->
                 Triple(
                     MaterialTheme.colorScheme.tertiaryContainer,
                     MaterialTheme.colorScheme.onTertiaryContainer,
-                    R.string.massbim_changelog_cat_fix,
+                    R.string.massbim_changelog_cat_fix
                 )
         }
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraSmall,
-        color = bgColor,
+        color = bgColor
     ) {
         Text(
             text = stringResource(labelRes),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = textColor,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }
@@ -315,7 +309,7 @@ public fun ChangelogGreetingDialog(
     release: ChangelogReleaseModel,
     onOpenFullChangelog: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val accessibility = LocalAccessibilityConfig.current
     AlertDialog(
@@ -325,7 +319,7 @@ public fun ChangelogGreetingDialog(
             Icon(
                 imageVector = Icons.Outlined.NewReleases,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.primary
             )
         },
         title = {
@@ -336,14 +330,14 @@ public fun ChangelogGreetingDialog(
                 Text(
                     text = release.headline,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 release.items.take(ChangelogDefaults.MAX_GREETING_ITEMS).forEach { item ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         ChangelogCategoryBadge(category = item.category)
                         Text(
                             text = item.title,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
@@ -352,7 +346,7 @@ public fun ChangelogGreetingDialog(
         confirmButton = {
             Button(
                 onClick = onOpenFullChangelog,
-                modifier = Modifier.heightIn(min = accessibility.minTouchTarget),
+                modifier = Modifier.heightIn(min = accessibility.minTouchTarget)
             ) {
                 Text(text = stringResource(R.string.massbim_action_see_all))
             }
@@ -360,10 +354,10 @@ public fun ChangelogGreetingDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.heightIn(min = accessibility.minTouchTarget),
+                modifier = Modifier.heightIn(min = accessibility.minTouchTarget)
             ) {
                 Text(text = stringResource(R.string.massbim_action_understood))
             }
-        },
+        }
     )
 }

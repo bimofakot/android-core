@@ -38,10 +38,7 @@ public object FileSafeguards {
         return target.delete()
     }
 
-    public fun safeRename(
-        source: File,
-        destination: File,
-    ): Boolean {
+    public fun safeRename(source: File, destination: File): Boolean {
         if (!source.exists()) {
             return false
         }
@@ -67,10 +64,7 @@ public object FileSafeguards {
         return target.delete()
     }
 
-    public fun safeMoveFileOrDirectory(
-        source: File,
-        destination: File,
-    ): Boolean {
+    public fun safeMoveFileOrDirectory(source: File, destination: File): Boolean {
         if (!source.exists()) return false
         val parent = destination.parentFile
         if (parent != null && !ensureDirectoryExists(parent)) {
@@ -89,10 +83,7 @@ public object FileSafeguards {
         }
     }
 
-    public fun safeCopyAndVerify(
-        source: File,
-        destination: File,
-    ): Boolean {
+    public fun safeCopyAndVerify(source: File, destination: File): Boolean {
         if (!source.isFile) return false
         val parent = destination.parentFile
         if (parent != null && !ensureDirectoryExists(parent)) {
@@ -123,10 +114,7 @@ public object FileSafeguards {
         return copyOk
     }
 
-    public fun sanitizeFileName(
-        rawName: String,
-        fallback: String = "file",
-    ): String {
+    public fun sanitizeFileName(rawName: String, fallback: String = "file"): String {
         val baseName =
             rawName
                 .replace('\\', '/')
@@ -137,10 +125,7 @@ public object FileSafeguards {
         return baseName.ifEmpty { fallback }
     }
 
-    public fun resolveInside(
-        baseDir: File,
-        relativeName: String,
-    ): File? {
+    public fun resolveInside(baseDir: File, relativeName: String): File? {
         if (relativeName.isBlank()) return null
         return runCatching {
             val canonicalBase = baseDir.canonicalFile
@@ -156,10 +141,7 @@ public object FileSafeguards {
     }
 }
 
-private fun moveFileCrossPartition(
-    source: File,
-    destination: File,
-): Boolean {
+private fun moveFileCrossPartition(source: File, destination: File): Boolean {
     val copied = FileSafeguards.safeCopyAndVerify(source, destination)
     if (!copied) {
         FileSafeguards.safeDelete(destination).discard()
@@ -173,10 +155,7 @@ private fun moveFileCrossPartition(
     return true
 }
 
-private fun moveDirectoryCrossPartition(
-    source: File,
-    destination: File,
-): Boolean {
+private fun moveDirectoryCrossPartition(source: File, destination: File): Boolean {
     if (!FileSafeguards.ensureDirectoryExists(destination)) return false
     val children = source.listFiles() ?: return false
     var allCopied = true

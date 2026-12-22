@@ -1,13 +1,13 @@
 package com.massbim.core.network.report
 
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.io.IOException
-import java.nio.file.Files
 
 class BugReportRepositoryTest {
     private val testConfig =
@@ -15,7 +15,7 @@ class BugReportRepositoryTest {
             appName = "MassTest",
             endpointUrl = "https://report.massbim.my.id",
             supportEmail = "bimo@massbim.my.id",
-            clientHeaderValue = "massbim-android",
+            clientHeaderValue = "massbim-android"
         )
 
     private val validMessage = "Aplikasi tertutup sendiri ketika saya membuka halaman pengaturan utama hari ini"
@@ -43,12 +43,12 @@ class BugReportRepositoryTest {
             BugReportRepository.validateReportInput(
                 message = "Aplikasi error saat dibuka",
                 replyEmail = "",
-                attachmentCount = 0,
+                attachmentCount = 0
             )
         assertTrue(result is BugReportValidationResult.Invalid)
         assertEquals(
             BugReportValidationError.MESSAGE_TOO_SHORT,
-            (result as BugReportValidationResult.Invalid).error,
+            (result as BugReportValidationResult.Invalid).error
         )
     }
 
@@ -58,12 +58,12 @@ class BugReportRepositoryTest {
             BugReportRepository.validateReportInput(
                 message = validMessage,
                 replyEmail = "bukan-email",
-                attachmentCount = 0,
+                attachmentCount = 0
             )
         assertTrue(result is BugReportValidationResult.Invalid)
         assertEquals(
             BugReportValidationError.INVALID_REPLY_EMAIL,
-            (result as BugReportValidationResult.Invalid).error,
+            (result as BugReportValidationResult.Invalid).error
         )
     }
 
@@ -73,12 +73,12 @@ class BugReportRepositoryTest {
             BugReportRepository.validateReportInput(
                 message = validMessage,
                 replyEmail = "user@example.com",
-                attachmentCount = 4,
+                attachmentCount = 4
             )
         assertTrue(result is BugReportValidationResult.Invalid)
         assertEquals(
             BugReportValidationError.TOO_MANY_ATTACHMENTS,
-            (result as BugReportValidationResult.Invalid).error,
+            (result as BugReportValidationResult.Invalid).error
         )
     }
 
@@ -88,7 +88,7 @@ class BugReportRepositoryTest {
             BugReportRepository.validateReportInput(
                 message = validMessage,
                 replyEmail = "user@example.com",
-                attachmentCount = 2,
+                attachmentCount = 2
             )
         assertEquals(BugReportValidationResult.Valid, result)
     }
@@ -99,7 +99,7 @@ class BugReportRepositoryTest {
             BugReportPayloadBuilder.buildRequestHeaders(
                 config = testConfig,
                 versionName = "1.2.3",
-                versionCode = 123,
+                versionCode = 123
             )
         assertEquals("massbim-android", headers["X-Massbim-Client"])
         assertEquals("MassTest", headers["X-Massbim-App"])
@@ -114,7 +114,7 @@ class BugReportRepositoryTest {
             CloudflareWorkerBugReportTransport.submitJson(
                 endpointUrl = "http://report.massbim.my.id",
                 headers = emptyMap(),
-                jsonBody = "{}",
+                jsonBody = "{}"
             )
         } catch (_: IllegalArgumentException) {
             threw = true
@@ -130,7 +130,7 @@ class BugReportRepositoryTest {
             CloudflareWorkerBugReportTransport.submitJson(
                 endpointUrl = "https://report.massbim.my.id",
                 headers = emptyMap(),
-                jsonBody = oversized,
+                jsonBody = oversized
             )
         } catch (_: IllegalArgumentException) {
             threw = true
@@ -155,7 +155,7 @@ class BugReportRepositoryTest {
                     displayName = "sample.jpg",
                     sizeBytes = tempFile.length(),
                     widthPx = 100,
-                    heightPx = 100,
+                    heightPx = 100
                 )
             assertTrue(tempFile.exists())
             processor.cleanupAttachments(listOf(attachment))
@@ -167,38 +167,37 @@ class BugReportRepositoryTest {
     }
 
     @Test
-    fun `submitReport gagal tanpa memanggil transport jika validasi tidak lolos`() =
-        runBlocking {
-            var transportCalled = false
-            val tempDir: File = Files.createTempDirectory("bug-report-test").toFile()
-            try {
-                val repo =
-                    BugReportRepository(
-                        cacheDir = tempDir,
-                        config = testConfig,
-                        transport = { _, _, _ ->
-                            transportCalled = true
-                            200 to "{}"
-                        },
+    fun `submitReport gagal tanpa memanggil transport jika validasi tidak lolos`() = runBlocking {
+        var transportCalled = false
+        val tempDir: File = Files.createTempDirectory("bug-report-test").toFile()
+        try {
+            val repo =
+                BugReportRepository(
+                    cacheDir = tempDir,
+                    config = testConfig,
+                    transport = { _, _, _ ->
+                        transportCalled = true
+                        200 to "{}"
+                    }
+                )
+            val outcome =
+                repo.submitReport(
+                    BugReportSubmissionRequest(
+                        categoryLabel = "Umum",
+                        message = "Terlalu pendek",
+                        versionName = "1.0.0",
+                        versionCode = 1
                     )
-                val outcome =
-                    repo.submitReport(
-                        BugReportSubmissionRequest(
-                            categoryLabel = "Umum",
-                            message = "Terlalu pendek",
-                            versionName = "1.0.0",
-                            versionCode = 1,
-                        ),
-                    )
-                assertFalse(transportCalled)
-                assertTrue(outcome is BugReportSubmitOutcome.Failed)
-                val failed = outcome as BugReportSubmitOutcome.Failed
-                assertFalse(failed.recommendEmailFallback)
-                assertEquals(BugReportSubmitError.INVALID_CONFIGURATION, failed.error)
-            } finally {
-                tempDir.deleteRecursively()
-            }
+                )
+            assertFalse(transportCalled)
+            assertTrue(outcome is BugReportSubmitOutcome.Failed)
+            val failed = outcome as BugReportSubmitOutcome.Failed
+            assertFalse(failed.recommendEmailFallback)
+            assertEquals(BugReportSubmitError.INVALID_CONFIGURATION, failed.error)
+        } finally {
+            tempDir.deleteRecursively()
         }
+    }
 
     @Test
     fun `mapSubmitResponse memetakan HTTP 429 ke RATE_LIMITED dan recommendEmailFallback`() {
@@ -229,7 +228,7 @@ class BugReportRepositoryTest {
                 BugReportRepository(
                     cacheDir = tempDir,
                     config = testConfig,
-                    transport = { _, _, _ -> throw IOException("offline") },
+                    transport = { _, _, _ -> throw IOException("offline") }
                 )
             val outcome = repo.executeTransport(headers = emptyMap(), jsonBody = "{}")
             assertTrue(outcome is BugReportSubmitOutcome.Failed)

@@ -16,5 +16,5 @@ public data class MassbimSemanticColors(
     public val info: Color,
     public val onInfo: Color,
     public val infoContainer: Color,
-    public val onInfoContainer: Color,
+    public val onInfoContainer: Color
 )

@@ -7,11 +7,11 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import java.io.File
-import java.io.IOException
 
 /**
  * Hasil akhir atau status lanjutan dari sesi instalasi APK melalui [PackageInstaller].
@@ -23,19 +23,15 @@ public sealed interface UpdateInstallResult {
      * @property sessionId ID sesi [PackageInstaller] terkait.
      * @property confirmIntent [Intent] dari sistem untuk menampilkan dialog konfirmasi instalasi.
      */
-    public data class PendingUserAction(
-        public val sessionId: Int,
-        public val confirmIntent: Intent,
-    ) : UpdateInstallResult
+    public data class PendingUserAction(public val sessionId: Int, public val confirmIntent: Intent) :
+        UpdateInstallResult
 
     /**
      * Instalasi APK berhasil diselesaikan.
      *
      * @property sessionId ID sesi [PackageInstaller] terkait.
      */
-    public data class Success(
-        public val sessionId: Int,
-    ) : UpdateInstallResult
+    public data class Success(public val sessionId: Int) : UpdateInstallResult
 
     /**
      * Instalasi APK gagal atau dibatalkan.
@@ -44,11 +40,8 @@ public sealed interface UpdateInstallResult {
      * @property status Kode status dari [PackageInstaller.EXTRA_STATUS].
      * @property message Pesan kesalahan opsional dari sistem.
      */
-    public data class Failure(
-        public val sessionId: Int,
-        public val status: Int,
-        public val message: String?,
-    ) : UpdateInstallResult
+    public data class Failure(public val sessionId: Int, public val status: Int, public val message: String?) :
+        UpdateInstallResult
 }
 
 /**
@@ -60,9 +53,7 @@ public sealed interface InstallSessionStartResult {
      *
      * @property sessionId ID sesi [PackageInstaller] yang dimulai.
      */
-    public data class Started(
-        public val sessionId: Int,
-    ) : InstallSessionStartResult
+    public data class Started(public val sessionId: Int) : InstallSessionStartResult
 
     /**
      * Aplikasi belum memiliki izin untuk memasang paket dari sumber tidak dikenal.
@@ -75,10 +66,8 @@ public sealed interface InstallSessionStartResult {
      * @property message Pesan penjelasan kegagalan.
      * @property cause Pengecualian penyebab kegagalan jika ada.
      */
-    public data class Failed(
-        public val message: String,
-        public val cause: Throwable? = null,
-    ) : InstallSessionStartResult
+    public data class Failed(public val message: String, public val cause: Throwable? = null) :
+        InstallSessionStartResult
 }
 
 /**
@@ -106,11 +95,10 @@ public object ApkInstaller {
     /**
      * Membuat [Intent] menuju pengaturan sistem untuk mengizinkan instalasi dari sumber tidak dikenal.
      */
-    public fun createUnknownSourcesSettingsIntent(context: Context): Intent =
-        Intent(
-            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-            Uri.parse("package:${context.packageName}"),
-        )
+    public fun createUnknownSourcesSettingsIntent(context: Context): Intent = Intent(
+        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+        Uri.parse("package:${context.packageName}")
+    )
 
     /**
      * Memulai sesi instalasi APK menggunakan [PackageInstaller].
@@ -119,10 +107,7 @@ public object ApkInstaller {
      * [PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED]. Pada Android 11 (API 30)
      * ke bawah, dialog konfirmasi sistem tetap akan muncul.
      */
-    public fun installApk(
-        context: Context,
-        apkFile: File,
-    ): InstallSessionStartResult {
+    public fun installApk(context: Context, apkFile: File): InstallSessionStartResult {
         if (!canRequestPackageInstalls(context)) {
             return InstallSessionStartResult.PermissionRequired
         }
@@ -182,14 +167,14 @@ public object ApkInstaller {
     private fun abandonAndFail(
         packageInstaller: PackageInstaller,
         sessionId: Int,
-        cause: Throwable,
+        cause: Throwable
     ): InstallSessionStartResult.Failed {
         if (sessionId != -1) {
             runCatching { packageInstaller.abandonSession(sessionId) }
         }
         return InstallSessionStartResult.Failed(
             message = cause.message ?: "Gagal memulai sesi instalasi APK.",
-            cause = cause,
+            cause = cause
         )
     }
 }

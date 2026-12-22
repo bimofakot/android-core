@@ -7,9 +7,9 @@ import com.massbim.core.network.update.ReleaseUpdateInfo
 import com.massbim.core.network.update.Sha256SumsParser
 import com.massbim.core.network.update.UpdateDownloadErrorReason
 import com.massbim.core.network.update.UpdateDownloadException
-import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 /**
  * Hasil proses pengunduhan dan verifikasi berlapis berkas APK pembaruan.
@@ -18,40 +18,30 @@ public sealed interface SafeDownloadResult {
     /**
      * APK berhasil diunduh, lolos verifikasi SHA-256, dan lolos verifikasi paket/sertifikat.
      */
-    public data class Success(
-        public val apkFile: File,
-        public val verification: ApkVerificationResult.Valid,
-    ) : SafeDownloadResult
+    public data class Success(public val apkFile: File, public val verification: ApkVerificationResult.Valid) :
+        SafeDownloadResult
 
     /**
      * Pengunduhan berkas APK gagal karena jaringan, HTTP, URL, atau I/O berkas.
      */
-    public data class DownloadFailed(
-        public val reason: UpdateDownloadErrorReason,
-        public val message: String,
-    ) : SafeDownloadResult
+    public data class DownloadFailed(public val reason: UpdateDownloadErrorReason, public val message: String) :
+        SafeDownloadResult
 
     /**
      * Berkas `SHA256SUMS` tidak dapat diunduh atau tidak memuat hash untuk APK target.
      */
-    public data class ChecksumUnavailable(
-        public val message: String,
-    ) : SafeDownloadResult
+    public data class ChecksumUnavailable(public val message: String) : SafeDownloadResult
 
     /**
      * Hash SHA-256 berkas APK yang diunduh tidak cocok dengan nilai yang diharapkan.
      */
-    public data class ChecksumMismatch(
-        public val expectedSha256: String,
-        public val actualSha256: String,
-    ) : SafeDownloadResult
+    public data class ChecksumMismatch(public val expectedSha256: String, public val actualSha256: String) :
+        SafeDownloadResult
 
     /**
      * Berkas APK gagal melewati verifikasi [ApkVerifier].
      */
-    public data class ApkVerificationFailed(
-        public val result: ApkVerificationResult,
-    ) : SafeDownloadResult
+    public data class ApkVerificationFailed(public val result: ApkVerificationResult) : SafeDownloadResult
 }
 
 /**
@@ -70,41 +60,37 @@ public object SafeApkDownloader {
         release: ReleaseUpdateInfo,
         destinationDir: File,
         allowSameVersion: Boolean = false,
-        onProgressPercent: ((Int) -> Unit)? = null,
-    ): SafeDownloadResult =
-        downloadAndVerifyInternal(
-            context = context,
-            config = config,
-            release = release,
-            destinationDir = destinationDir,
-            allowSameVersion = allowSameVersion,
-            onProgressPercent = onProgressPercent,
-            downloadChecksumText = { cfg, url ->
-                GitHubUpdateClient.downloadText(cfg, url).getOrThrow()
-            },
-            downloadApkFile = { cfg, url, target, expectedBytes, progress ->
-                val downloadResult =
-                    GitHubUpdateClient.downloadApkWithProgress(
-                        config = cfg,
-                        urlString = url,
-                        destinationFile = target,
-                        expectedTotalBytes = expectedBytes,
-                        onProgressPercent = { percent -> progress?.invoke(percent) },
-                    )
-                downloadResult.getOrThrow()
-            },
-            verifyApkFile = { ctx, file, allowSame ->
-                ApkVerifier.verify(ctx, file, allowSame)
-            },
-        )
+        onProgressPercent: ((Int) -> Unit)? = null
+    ): SafeDownloadResult = downloadAndVerifyInternal(
+        context = context,
+        config = config,
+        release = release,
+        destinationDir = destinationDir,
+        allowSameVersion = allowSameVersion,
+        onProgressPercent = onProgressPercent,
+        downloadChecksumText = { cfg, url ->
+            GitHubUpdateClient.downloadText(cfg, url).getOrThrow()
+        },
+        downloadApkFile = { cfg, url, target, expectedBytes, progress ->
+            val downloadResult =
+                GitHubUpdateClient.downloadApkWithProgress(
+                    config = cfg,
+                    urlString = url,
+                    destinationFile = target,
+                    expectedTotalBytes = expectedBytes,
+                    onProgressPercent = { percent -> progress?.invoke(percent) }
+                )
+            downloadResult.getOrThrow()
+        },
+        verifyApkFile = { ctx, file, allowSame ->
+            ApkVerifier.verify(ctx, file, allowSame)
+        }
+    )
 
     /**
      * Menghapus seluruh berkas di [directory] kecuali berkas bernama [keepFileName] jika diberikan.
      */
-    public fun cleanupDirectory(
-        directory: File,
-        keepFileName: String? = null,
-    ) {
+    public fun cleanupDirectory(directory: File, keepFileName: String? = null) {
         if (!directory.exists() || !directory.isDirectory) return
         val children = directory.listFiles() ?: return
         for (child in children) {
@@ -126,9 +112,9 @@ public object SafeApkDownloader {
             String,
             File,
             Long,
-            ((Int) -> Unit)?,
+            ((Int) -> Unit)?
         ) -> Unit,
-        verifyApkFile: (Context, File, Boolean) -> ApkVerificationResult,
+        verifyApkFile: (Context, File, Boolean) -> ApkVerificationResult
     ): SafeDownloadResult {
         val apkName = release.apkName.trim()
         val expectedSha256 =
@@ -142,18 +128,18 @@ public object SafeApkDownloader {
             !isSafeFileName(apkName) ->
                 SafeDownloadResult.DownloadFailed(
                     reason = UpdateDownloadErrorReason.INVALID_RESPONSE,
-                    message = "Nama berkas APK tidak valid.",
+                    message = "Nama berkas APK tidak valid."
                 )
 
             expectedSha256 == null ->
                 SafeDownloadResult.ChecksumUnavailable(
-                    message = "Checksum SHA-256 untuk $apkName tidak tersedia.",
+                    message = "Checksum SHA-256 untuk $apkName tidak tersedia."
                 )
 
             !destinationDir.exists() && !destinationDir.mkdirs() ->
                 SafeDownloadResult.DownloadFailed(
                     reason = UpdateDownloadErrorReason.FILE_IO,
-                    message = "Gagal membuat direktori tujuan unduhan.",
+                    message = "Gagal membuat direktori tujuan unduhan."
                 )
 
             else ->
@@ -167,7 +153,7 @@ public object SafeApkDownloader {
                     allowSameVersion = allowSameVersion,
                     onProgressPercent = onProgressPercent,
                     downloadApkFile = downloadApkFile,
-                    verifyApkFile = verifyApkFile,
+                    verifyApkFile = verifyApkFile
                 )
         }
     }
@@ -186,9 +172,9 @@ public object SafeApkDownloader {
             String,
             File,
             Long,
-            ((Int) -> Unit)?,
+            ((Int) -> Unit)?
         ) -> Unit,
-        verifyApkFile: (Context, File, Boolean) -> ApkVerificationResult,
+        verifyApkFile: (Context, File, Boolean) -> ApkVerificationResult
     ): SafeDownloadResult {
         val partFile = File(destinationDir, "$apkName$PART_SUFFIX")
         val finalFile = File(destinationDir, apkName)
@@ -201,7 +187,7 @@ public object SafeApkDownloader {
                 partFile = partFile,
                 expectedTotalBytes = release.apkSizeBytes,
                 onProgressPercent = onProgressPercent,
-                downloadApkFile = downloadApkFile,
+                downloadApkFile = downloadApkFile
             )
         val checksumResult =
             if (downloadError == null) {
@@ -229,28 +215,27 @@ public object SafeApkDownloader {
         } else if (movePartToFinal(partFile, finalFile)) {
             SafeDownloadResult.Success(
                 apkFile = finalFile,
-                verification = verificationResult as ApkVerificationResult.Valid,
+                verification = verificationResult as ApkVerificationResult.Valid
             )
         } else {
             partFile.delete()
             SafeDownloadResult.DownloadFailed(
                 reason = UpdateDownloadErrorReason.FILE_IO,
-                message = "Gagal memindahkan berkas APK ke lokasi final.",
+                message = "Gagal memindahkan berkas APK ke lokasi final."
             )
         }
     }
 
-    private fun isSafeFileName(fileName: String): Boolean =
-        fileName.isNotEmpty() &&
-            !fileName.contains("..") &&
-            !fileName.contains('/') &&
-            !fileName.contains('\\')
+    private fun isSafeFileName(fileName: String): Boolean = fileName.isNotEmpty() &&
+        !fileName.contains("..") &&
+        !fileName.contains('/') &&
+        !fileName.contains('\\')
 
     private suspend fun fetchExpectedSha256(
         config: GitHubUpdateConfig,
         sha256SumsUrl: String,
         apkName: String,
-        downloadChecksumText: suspend (GitHubUpdateConfig, String) -> String,
+        downloadChecksumText: suspend (GitHubUpdateConfig, String) -> String
     ): String? {
         val content =
             try {
@@ -274,37 +259,33 @@ public object SafeApkDownloader {
             String,
             File,
             Long,
-            ((Int) -> Unit)?,
-        ) -> Unit,
-    ): SafeDownloadResult.DownloadFailed? =
-        try {
-            downloadApkFile(config, apkDownloadUrl, partFile, expectedTotalBytes, onProgressPercent)
-            null
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (ex: UpdateDownloadException) {
-            SafeDownloadResult.DownloadFailed(
-                reason = ex.reason,
-                message = ex.message ?: "Gagal mengunduh berkas APK.",
-            )
-        } catch (ex: IOException) {
-            SafeDownloadResult.DownloadFailed(
-                reason = UpdateDownloadErrorReason.FILE_IO,
-                message = ex.message ?: "Gagal menulis berkas APK.",
-            )
-        }
+            ((Int) -> Unit)?
+        ) -> Unit
+    ): SafeDownloadResult.DownloadFailed? = try {
+        downloadApkFile(config, apkDownloadUrl, partFile, expectedTotalBytes, onProgressPercent)
+        null
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (ex: UpdateDownloadException) {
+        SafeDownloadResult.DownloadFailed(
+            reason = ex.reason,
+            message = ex.message ?: "Gagal mengunduh berkas APK."
+        )
+    } catch (ex: IOException) {
+        SafeDownloadResult.DownloadFailed(
+            reason = UpdateDownloadErrorReason.FILE_IO,
+            message = ex.message ?: "Gagal menulis berkas APK."
+        )
+    }
 
-    private fun verifyPartChecksum(
-        partFile: File,
-        expectedSha256: String,
-    ): SafeDownloadResult? {
+    private fun verifyPartChecksum(partFile: File, expectedSha256: String): SafeDownloadResult? {
         val actualSha256 =
             try {
                 Sha256Verifier.computeSha256(partFile)
             } catch (ex: IOException) {
                 return SafeDownloadResult.DownloadFailed(
                     reason = UpdateDownloadErrorReason.FILE_IO,
-                    message = ex.message ?: "Gagal membaca berkas unduhan untuk verifikasi SHA-256.",
+                    message = ex.message ?: "Gagal membaca berkas unduhan untuk verifikasi SHA-256."
                 )
             }
         return if (actualSha256.equals(expectedSha256, ignoreCase = true)) {
@@ -312,15 +293,12 @@ public object SafeApkDownloader {
         } else {
             SafeDownloadResult.ChecksumMismatch(
                 expectedSha256 = expectedSha256,
-                actualSha256 = actualSha256,
+                actualSha256 = actualSha256
             )
         }
     }
 
-    private fun movePartToFinal(
-        partFile: File,
-        finalFile: File,
-    ): Boolean {
+    private fun movePartToFinal(partFile: File, finalFile: File): Boolean {
         if (finalFile.exists() && !finalFile.delete()) {
             return false
         }

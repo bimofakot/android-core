@@ -18,7 +18,7 @@ class CrashRecoveryManagerTest {
         val error =
             IllegalStateException(
                 "Failed reading /data/user/0/com.massbim.sample/files/secret.pdf",
-                IllegalArgumentException("Bad input"),
+                IllegalArgumentException("Bad input")
             )
 
         val payload =
@@ -28,7 +28,7 @@ class CrashRecoveryManagerTest {
                 throwable = error,
                 versionName = "1.0.0",
                 versionCode = 100,
-                timestampMillis = 1_700_000_000_000L,
+                timestampMillis = 1_700_000_000_000L
             )
 
         assertTrue(payload.startsWith("MassbimSample Crash Report"))
@@ -53,7 +53,7 @@ class CrashRecoveryManagerTest {
             threadName = "worker-1",
             throwable = RuntimeException("Boom"),
             versionName = "0.2.0",
-            versionCode = 200,
+            versionCode = 200
         )
 
         val file = CrashRecoveryManager.getCrashFile(cacheDir)
@@ -82,7 +82,7 @@ class CrashRecoveryManagerTest {
             threadName = "main",
             throwable = RuntimeException(longMessage),
             versionName = "0.2.0",
-            versionCode = 200,
+            versionCode = 200
         )
 
         val file = CrashRecoveryManager.getCrashFile(cacheDir)

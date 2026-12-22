@@ -20,7 +20,7 @@ public sealed interface ApkVerificationResult {
     public data class Valid(
         public val packageName: String,
         public val versionCode: Long,
-        public val signingCertSha256: Set<String>,
+        public val signingCertSha256: Set<String>
     ) : ApkVerificationResult
 
     /**
@@ -31,17 +31,15 @@ public sealed interface ApkVerificationResult {
     /**
      * Nama paket APK kandidat tidak sama dengan nama paket aplikasi yang terpasang.
      */
-    public data class PackageNameMismatch(
-        public val expected: String,
-        public val actual: String,
-    ) : ApkVerificationResult
+    public data class PackageNameMismatch(public val expected: String, public val actual: String) :
+        ApkVerificationResult
 
     /**
      * Versi APK kandidat lebih rendah (atau sama jika `allowSameVersion = false`) dari aplikasi terpasang.
      */
     public data class DowngradeNotAllowed(
         public val installedVersionCode: Long,
-        public val candidateVersionCode: Long,
+        public val candidateVersionCode: Long
     ) : ApkVerificationResult
 
     /**
@@ -52,10 +50,8 @@ public sealed interface ApkVerificationResult {
     /**
      * Tidak ada irisan sertifikat penandatangan antara aplikasi terpasang dan APK kandidat.
      */
-    public data class SigningCertificateMismatch(
-        public val expected: Set<String>,
-        public val actual: Set<String>,
-    ) : ApkVerificationResult
+    public data class SigningCertificateMismatch(public val expected: Set<String>, public val actual: Set<String>) :
+        ApkVerificationResult
 }
 
 /**
@@ -67,11 +63,7 @@ public object ApkVerifier {
      *
      * @param allowSameVersion jika `true`, mengizinkan `versionCode` kandidat sama dengan versi terpasang.
      */
-    public fun verify(
-        context: Context,
-        apkFile: File,
-        allowSameVersion: Boolean = false,
-    ): ApkVerificationResult {
+    public fun verify(context: Context, apkFile: File, allowSameVersion: Boolean = false): ApkVerificationResult {
         if (!apkFile.exists() || !apkFile.isFile) {
             return ApkVerificationResult.UnreadableApk
         }
@@ -86,7 +78,7 @@ public object ApkVerifier {
         if (candidatePackageName != expectedPackageName) {
             return ApkVerificationResult.PackageNameMismatch(
                 expected = expectedPackageName,
-                actual = candidatePackageName,
+                actual = candidatePackageName
             )
         }
 
@@ -105,7 +97,7 @@ public object ApkVerifier {
         if (isDowngrade) {
             return ApkVerificationResult.DowngradeNotAllowed(
                 installedVersionCode = installedVersionCode,
-                candidateVersionCode = candidateVersionCode,
+                candidateVersionCode = candidateVersionCode
             )
         }
 
@@ -118,56 +110,48 @@ public object ApkVerifier {
         if (installedCerts.intersect(candidateCerts).isEmpty()) {
             return ApkVerificationResult.SigningCertificateMismatch(
                 expected = installedCerts,
-                actual = candidateCerts,
+                actual = candidateCerts
             )
         }
 
         return ApkVerificationResult.Valid(
             packageName = candidatePackageName,
             versionCode = candidateVersionCode,
-            signingCertSha256 = candidateCerts,
+            signingCertSha256 = candidateCerts
         )
     }
 
     @Suppress("DEPRECATION")
-    private fun getArchivePackageInfo(
-        packageManager: PackageManager,
-        archiveFilePath: String,
-    ): PackageInfo? =
+    private fun getArchivePackageInfo(packageManager: PackageManager, archiveFilePath: String): PackageInfo? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             packageManager.getPackageArchiveInfo(
                 archiveFilePath,
-                PackageManager.PackageInfoFlags.of(signingFlags().toLong()),
+                PackageManager.PackageInfoFlags.of(signingFlags().toLong())
             )
         } else {
             packageManager.getPackageArchiveInfo(archiveFilePath, signingFlags())
         }
 
     @Suppress("DEPRECATION")
-    private fun getInstalledPackageInfo(
-        packageManager: PackageManager,
-        packageName: String,
-    ): PackageInfo? =
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(
-                    packageName,
-                    PackageManager.PackageInfoFlags.of(signingFlags().toLong()),
-                )
-            } else {
-                packageManager.getPackageInfo(packageName, signingFlags())
-            }
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
+    private fun getInstalledPackageInfo(packageManager: PackageManager, packageName: String): PackageInfo? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getPackageInfo(
+                packageName,
+                PackageManager.PackageInfoFlags.of(signingFlags().toLong())
+            )
+        } else {
+            packageManager.getPackageInfo(packageName, signingFlags())
         }
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
 
     @Suppress("DEPRECATION")
-    private fun signingFlags(): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
-        } else {
-            PackageManager.GET_SIGNATURES
-        }
+    private fun signingFlags(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+    } else {
+        PackageManager.GET_SIGNATURES
+    }
 
     @Suppress("DEPRECATION")
     private fun extractSigningCertSha256(packageInfo: PackageInfo): Set<String> {

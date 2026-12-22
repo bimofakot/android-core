@@ -1,13 +1,13 @@
 package com.massbim.core.update
 
+import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.io.IOException
 
 class Sha256VerifierTest {
     @get:Rule
@@ -21,7 +21,7 @@ class Sha256VerifierTest {
 
         assertEquals(
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-            actual,
+            actual
         )
     }
 
@@ -34,7 +34,7 @@ class Sha256VerifierTest {
 
         assertEquals(
             "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
-            actual,
+            actual
         )
     }
 
@@ -46,7 +46,7 @@ class Sha256VerifierTest {
         val result =
             Sha256Verifier.verify(
                 file = file,
-                expectedSha256Hex = "  2CF24DBA5FB0A30E26E83B2AC5B9E29E1B161E5C1FA7425E73043362938B9824 \n",
+                expectedSha256Hex = "  2CF24DBA5FB0A30E26E83B2AC5B9E29E1B161E5C1FA7425E73043362938B9824 \n"
             )
 
         assertTrue(result)
@@ -61,8 +61,8 @@ class Sha256VerifierTest {
         assertFalse(
             Sha256Verifier.verify(
                 file,
-                "0000000000000000000000000000000000000000000000000000000000000000",
-            ),
+                "0000000000000000000000000000000000000000000000000000000000000000"
+            )
         )
     }
 

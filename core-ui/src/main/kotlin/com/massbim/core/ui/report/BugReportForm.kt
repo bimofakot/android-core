@@ -45,16 +45,13 @@ import com.massbim.core.ui.theme.LocalAccessibilityConfig
 import com.massbim.core.ui.theme.LocalMassbimSemanticColors
 
 @Immutable
-public data class BugReportCategoryOption(
-    public val id: String,
-    public val label: String,
-)
+public data class BugReportCategoryOption(public val id: String, public val label: String)
 
 @Immutable
 public data class BugReportAttachmentItem(
     public val id: String,
     public val displayName: String,
-    public val subtitle: String,
+    public val subtitle: String
 )
 
 @Immutable
@@ -75,7 +72,7 @@ public data class BugReportFormState(
     public val cooldownRemainingSec: Int = 0,
     public val successMessage: String? = null,
     public val errorMessage: String? = null,
-    public val showEmailFallback: Boolean = false,
+    public val showEmailFallback: Boolean = false
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -91,36 +88,36 @@ public fun BugReportForm(
     onIncludeCrashLogChange: (Boolean) -> Unit,
     onSubmitClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onEmailFallbackClick: (() -> Unit)? = null,
+    onEmailFallbackClick: (() -> Unit)? = null
 ) {
     val accessibility = LocalAccessibilityConfig.current
     val semantic = LocalMassbimSemanticColors.current
 
     Column(
         modifier =
-            modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
             modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 680.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier
+                .fillMaxWidth()
+                .widthIn(max = 680.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
                 text = stringResource(R.string.massbim_bug_title),
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold
             )
 
             if (state.hasPendingCrashReport) {
                 CrashLogWarningBanner(
                     includeCrashLog = state.includeCrashLog,
-                    onIncludeCrashLogChange = onIncludeCrashLogChange,
+                    onIncludeCrashLogChange = onIncludeCrashLogChange
                 )
             }
 
@@ -128,7 +125,7 @@ public fun BugReportForm(
                 CategoryChipsSection(
                     categories = state.categories,
                     selectedCategoryId = state.selectedCategoryId,
-                    onCategorySelected = onCategorySelected,
+                    onCategorySelected = onCategorySelected
                 )
             }
 
@@ -138,30 +135,30 @@ public fun BugReportForm(
                 label = { Text(text = stringResource(R.string.massbim_bug_message_label)) },
                 minLines = 4,
                 maxLines = 8,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 val metMinWords = state.wordCount >= state.minWords
                 Text(
                     text =
-                        if (metMinWords) {
-                            stringResource(R.string.massbim_bug_word_count_met, state.minWords, state.wordCount)
-                        } else {
-                            stringResource(R.string.massbim_bug_word_count_pending, state.minWords, state.wordCount)
-                        },
+                    if (metMinWords) {
+                        stringResource(R.string.massbim_bug_word_count_met, state.minWords, state.wordCount)
+                    } else {
+                        stringResource(R.string.massbim_bug_word_count_pending, state.minWords, state.wordCount)
+                    },
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (metMinWords) semantic.success else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (metMinWords) semantic.success else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (state.cooldownRemainingSec > 0) {
                     Text(
                         text = stringResource(R.string.massbim_bug_cooldown, state.cooldownRemainingSec),
                         style = MaterialTheme.typography.labelSmall,
-                        color = semantic.warning,
+                        color = semantic.warning
                     )
                 }
             }
@@ -171,29 +168,29 @@ public fun BugReportForm(
                 onValueChange = onReplyEmailChange,
                 label = { Text(text = stringResource(R.string.massbim_bug_email_label)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text =
-                        stringResource(
-                            R.string.massbim_bug_attachments_label,
-                            state.attachments.size,
-                            state.maxAttachments,
-                        ),
+                    stringResource(
+                        R.string.massbim_bug_attachments_label,
+                        state.attachments.size,
+                        state.maxAttachments
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
                 OutlinedButton(
                     onClick = onAddPhotoClick,
                     enabled = state.attachments.size < state.maxAttachments && !state.isCompressingImages,
-                    modifier = Modifier.heightIn(min = accessibility.minTouchTarget),
+                    modifier = Modifier.heightIn(min = accessibility.minTouchTarget)
                 ) {
                     if (state.isCompressingImages) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -208,53 +205,53 @@ public fun BugReportForm(
             if (state.attachments.isNotEmpty()) {
                 AttachmentsListSection(
                     attachments = state.attachments,
-                    onRemoveAttachmentClick = onRemoveAttachmentClick,
+                    onRemoveAttachmentClick = onRemoveAttachmentClick
                 )
             }
 
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(R.string.massbim_bug_include_diagnostics),
                         style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     Switch(
                         checked = state.includeDiagnostics,
-                        onCheckedChange = onIncludeDiagnosticsChange,
+                        onCheckedChange = onIncludeDiagnosticsChange
                     )
                 }
             }
 
             StatusBannerSection(
                 state = state,
-                onEmailFallbackClick = onEmailFallbackClick,
+                onEmailFallbackClick = onEmailFallbackClick
             )
 
             SubmitReportButton(
                 isSubmitting = state.isSubmitting,
                 cooldownRemainingSec = state.cooldownRemainingSec,
-                onSubmitClick = onSubmitClick,
+                onSubmitClick = onSubmitClick
             )
 
             if (onEmailFallbackClick != null) {
                 OutlinedButton(
                     onClick = onEmailFallbackClick,
                     modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = accessibility.minTouchTarget),
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = accessibility.minTouchTarget)
                 ) {
                     Icon(Icons.Outlined.Email, contentDescription = null)
                     Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
@@ -266,34 +263,31 @@ public fun BugReportForm(
 }
 
 @Composable
-private fun CrashLogWarningBanner(
-    includeCrashLog: Boolean,
-    onIncludeCrashLogChange: (Boolean) -> Unit,
-) {
+private fun CrashLogWarningBanner(includeCrashLog: Boolean, onIncludeCrashLogChange: (Boolean) -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.errorContainer,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Outlined.WarningAmber,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer,
+                tint = MaterialTheme.colorScheme.onErrorContainer
             )
             Text(
                 text = stringResource(R.string.massbim_bug_include_crash),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
             Switch(
                 checked = includeCrashLog,
-                onCheckedChange = onIncludeCrashLogChange,
+                onCheckedChange = onIncludeCrashLogChange
             )
         }
     }
@@ -304,24 +298,24 @@ private fun CrashLogWarningBanner(
 private fun CategoryChipsSection(
     categories: List<BugReportCategoryOption>,
     selectedCategoryId: String,
-    onCategorySelected: (String) -> Unit,
+    onCategorySelected: (String) -> Unit
 ) {
     val accessibility = LocalAccessibilityConfig.current
     Text(
         text = stringResource(R.string.massbim_bug_category_label),
         style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.SemiBold
     )
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         categories.forEach { category ->
             FilterChip(
                 selected = selectedCategoryId == category.id,
                 onClick = { onCategorySelected(category.id) },
                 label = { Text(text = category.label) },
-                modifier = Modifier.heightIn(min = accessibility.minTouchTarget),
+                modifier = Modifier.heightIn(min = accessibility.minTouchTarget)
             )
         }
     }
@@ -330,43 +324,43 @@ private fun CategoryChipsSection(
 @Composable
 private fun AttachmentsListSection(
     attachments: List<BugReportAttachmentItem>,
-    onRemoveAttachmentClick: (String) -> Unit,
+    onRemoveAttachmentClick: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         attachments.forEach { attachment ->
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = attachment.displayName,
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = attachment.subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = { onRemoveAttachmentClick(attachment.id) }) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription =
-                                stringResource(
-                                    R.string.massbim_bug_remove_photo_cd,
-                                    attachment.displayName,
-                                ),
+                            stringResource(
+                                R.string.massbim_bug_remove_photo_cd,
+                                attachment.displayName
+                            )
                         )
                     }
                 }
@@ -376,10 +370,7 @@ private fun AttachmentsListSection(
 }
 
 @Composable
-private fun StatusBannerSection(
-    state: BugReportFormState,
-    onEmailFallbackClick: (() -> Unit)?,
-) {
+private fun StatusBannerSection(state: BugReportFormState, onEmailFallbackClick: (() -> Unit)?) {
     val accessibility = LocalAccessibilityConfig.current
     val semantic = LocalMassbimSemanticColors.current
 
@@ -387,22 +378,22 @@ private fun StatusBannerSection(
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = semantic.successContainer,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier.padding(14.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Outlined.CheckCircle,
                     contentDescription = null,
-                    tint = semantic.onSuccessContainer,
+                    tint = semantic.onSuccessContainer
                 )
                 Text(
                     text = state.successMessage.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
-                    color = semantic.onSuccessContainer,
+                    color = semantic.onSuccessContainer
                 )
             }
         }
@@ -412,24 +403,24 @@ private fun StatusBannerSection(
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.errorContainer,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = state.errorMessage.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    color = MaterialTheme.colorScheme.onErrorContainer
                 )
                 if (state.showEmailFallback && onEmailFallbackClick != null) {
                     OutlinedButton(
                         onClick = onEmailFallbackClick,
                         modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = accessibility.minTouchTarget),
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = accessibility.minTouchTarget)
                     ) {
                         Icon(Icons.Outlined.Email, contentDescription = null)
                         Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
@@ -442,19 +433,15 @@ private fun StatusBannerSection(
 }
 
 @Composable
-private fun SubmitReportButton(
-    isSubmitting: Boolean,
-    cooldownRemainingSec: Int,
-    onSubmitClick: () -> Unit,
-) {
+private fun SubmitReportButton(isSubmitting: Boolean, cooldownRemainingSec: Int, onSubmitClick: () -> Unit) {
     val accessibility = LocalAccessibilityConfig.current
     Button(
         onClick = onSubmitClick,
         enabled = !isSubmitting && cooldownRemainingSec == 0,
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = accessibility.minTouchTarget),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = accessibility.minTouchTarget)
     ) {
         if (isSubmitting) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)

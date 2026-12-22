@@ -6,11 +6,7 @@ import java.net.URL
 
 public fun interface BugReportTransport {
     @Throws(IOException::class)
-    public fun submitJson(
-        endpointUrl: String,
-        headers: Map<String, String>,
-        jsonBody: String,
-    ): Pair<Int, String>
+    public fun submitJson(endpointUrl: String, headers: Map<String, String>, jsonBody: String): Pair<Int, String>
 }
 
 public object CloudflareWorkerBugReportTransport : BugReportTransport {
@@ -21,11 +17,7 @@ public object CloudflareWorkerBugReportTransport : BugReportTransport {
     private const val HTTP_SUCCESS_MAX = 299
     private const val MAX_RESPONSE_BODY_LENGTH = 500
 
-    override fun submitJson(
-        endpointUrl: String,
-        headers: Map<String, String>,
-        jsonBody: String,
-    ): Pair<Int, String> {
+    override fun submitJson(endpointUrl: String, headers: Map<String, String>, jsonBody: String): Pair<Int, String> {
         val parsed = URL(endpointUrl)
         require(parsed.protocol.equals("https", ignoreCase = true)) {
             "Pengiriman laporan hanya diizinkan melalui HTTPS."
