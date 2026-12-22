@@ -97,14 +97,12 @@ public sealed interface GitHubReleaseCheckResult {
 
 /**
  * Klien GitHub Releases universal berbasis HttpURLConnection dengan dukungan ETag (If-None-Match),
- * fallback `version.json` saat API terkena batas (403/429), allowlist host HTTPS, dan batas ukuran unduhan.
+ * fallback `version.json` saat API terkena batas (403/429), allowlist host HTTPS per-hop redirect,
+ * dan batas ukuran unduhan.
  */
 public object GitHubUpdateClient {
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 15_000
-    private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
-    private const val DOWNLOAD_BUFFER_BYTES = 16_384
-    private const val FULL_PROGRESS_PERCENT = 100
     private const val HTTP_TOO_MANY_REQUESTS = 429
     private const val MAX_CHECKSUM_BYTES = 256L * 1024L
     private const val MAX_APK_BYTES = 250L * 1024L * 1024L
@@ -213,7 +211,8 @@ public object GitHubUpdateClient {
                 if (parsed == null) {
                     GitHubReleaseCheckResult.IncompleteRelease(
                         message =
-                        "Rilis GitHub belum menyertakan aset APK (${config.apkNamePrefix}*.apk) atau ${config.sha256SumsFileName}.",
+                        "Rilis GitHub belum menyertakan aset APK (${config.apkNamePrefix}*.apk) " +
+                            "atau ${config.sha256SumsFileName}.",
                         reason = UpdateCheckErrorReason.INCOMPLETE_RELEASE
                     )
                 } else {
@@ -242,32 +241,26 @@ public object GitHubUpdateClient {
         var connection: HttpURLConnection? = null
         return try {
             connection =
-                (URL(config.latestVersionJsonUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = CONNECT_TIMEOUT_MS
-                    readTimeout = READ_TIMEOUT_MS
-                    instanceFollowRedirects = true
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", config.userAgent)
-                }
-            val code = connection.responseCode
-            if (code != HttpURLConnection.HTTP_OK) {
-                GitHubReleaseCheckResult.NetworkError(
-                    message = "GitHub API terkena batas dan cadangan version.json gagal (HTTP $code).",
-                    reason = UpdateCheckErrorReason.HTTP_ERROR
+                openValidatedConnection(
+                    initialUrl = config.latestVersionJsonUrl,
+                    acceptHeader = "application/json",
+                    userAgent = config.userAgent,
+                    connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                    readTimeoutMs = READ_TIMEOUT_MS
                 )
-            } else {
-                val body = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-                val parsed = parseVersionJsonFallback(body, config)
-                if (parsed == null) {
-                    GitHubReleaseCheckResult.IncompleteRelease(
-                        message = "Format cadangan version.json tidak lengkap.",
-                        reason = UpdateCheckErrorReason.INCOMPLETE_RELEASE
-                    )
-                } else {
-                    GitHubReleaseCheckResult.Fetched(release = parsed, rawJson = body, etag = null)
+            readVersionJsonFallbackResponse(connection, config)
+        } catch (dl: UpdateDownloadException) {
+            val checkReason =
+                when (dl.reason) {
+                    UpdateDownloadErrorReason.INVALID_URL -> UpdateCheckErrorReason.INVALID_URL
+                    UpdateDownloadErrorReason.SECURITY_ERROR -> UpdateCheckErrorReason.SECURITY_ERROR
+                    UpdateDownloadErrorReason.HTTP_ERROR -> UpdateCheckErrorReason.HTTP_ERROR
+                    else -> UpdateCheckErrorReason.NETWORK_IO
                 }
-            }
+            GitHubReleaseCheckResult.NetworkError(
+                message = dl.localizedMessage ?: "Gagal memuat cadangan version.json.",
+                reason = checkReason
+            )
         } catch (io: IOException) {
             GitHubReleaseCheckResult.NetworkError(
                 message = io.localizedMessage ?: "Gagal memuat cadangan version.json.",
@@ -288,57 +281,43 @@ public object GitHubUpdateClient {
         }
     }
 
-    private fun parseVersionJsonFallback(rawJson: String, config: GitHubUpdateConfig): ReleaseUpdateInfo? {
-        return try {
-            val root = JSONObject(rawJson)
-            val versionTag =
-                root
-                    .optString("tag", "")
-                    .ifBlank { root.optString("version", "") }
-                    .ifBlank { root.optString("tag_name", "") }
-                    .trim()
-            val apkName =
-                root
-                    .optString("apkName", "")
-                    .ifBlank { root.optString("apk_name", "") }
-                    .trim()
-            val apkDownloadUrl =
-                root
-                    .optString("apkUrl", "")
-                    .ifBlank { root.optString("download_url", "") }
-                    .ifBlank {
-                        if (apkName.isNotBlank()) {
-                            "https://github.com/${config.owner.trim()}/${config.repo.trim()}/releases/latest/download/$apkName"
-                        } else {
-                            ""
-                        }
-                    }.trim()
-            val sha256SumsUrl =
-                root
-                    .optString("sha256SumsUrl", "")
-                    .ifBlank {
-                        "https://github.com/${config.owner.trim()}/${config.repo.trim()}/releases/latest/download/${config.sha256SumsFileName.trim()}"
-                    }.trim()
-
-            val hasRequiredFields = versionTag.isNotBlank() && apkName.isNotBlank()
-            val hasAllowedUrls = isAllowedHttpsUrl(apkDownloadUrl) && isAllowedHttpsUrl(sha256SumsUrl)
-            if (!hasRequiredFields || !hasAllowedUrls) {
-                return null
-            }
-
-            ReleaseUpdateInfo(
-                versionTag = versionTag,
-                releaseTitle = root.optString("title", versionTag).ifBlank { versionTag }.trim(),
-                changelog = root.optString("changelog", root.optString("body", "")).trim(),
-                publishedAt = root.optString("publishedAt", root.optString("published_at", "")).trim(),
-                apkName = apkName,
-                apkDownloadUrl = apkDownloadUrl,
-                apkSizeBytes = root.optLong("apkSizeBytes", root.optLong("size", 0L)).coerceAtLeast(0L),
-                sha256SumsUrl = sha256SumsUrl
-            )
+    internal fun parseVersionJsonFallback(rawJson: String, config: GitHubUpdateConfig): ReleaseUpdateInfo? {
+        if (rawJson.isBlank()) return null
+        val root = try {
+            JSONObject(rawJson)
         } catch (_: JSONException) {
-            null
+            return null
         }
+
+        val versionTag = firstNonBlank(root, "versionTag", "latestVersion", "tag", "version", "tag_name")
+        if (versionTag.isEmpty()) return null
+
+        val baseDownloadUrl =
+            "https://github.com/${config.owner.trim()}/${config.repo.trim()}/releases/latest/download"
+        val rawApkName = firstNonBlank(root, "apkName", "apk_name")
+        val apkDownloadUrl =
+            firstNonBlank(root, "apkDownloadUrl", "url", "apkUrl", "download_url")
+                .ifEmpty { if (rawApkName.isNotEmpty()) "$baseDownloadUrl/$rawApkName" else "" }
+        val sha256SumsUrl =
+            firstNonBlank(root, "sha256SumsUrl")
+                .ifEmpty { "$baseDownloadUrl/${config.sha256SumsFileName.trim()}" }
+        if (!isAllowedHttpsUrl(apkDownloadUrl) || !isAllowedHttpsUrl(sha256SumsUrl)) return null
+
+        val apkName = rawApkName.ifEmpty { extractApkNameFromUrl(apkDownloadUrl) }
+        if (apkName.isEmpty()) return null
+
+        return ReleaseUpdateInfo(
+            versionTag = versionTag,
+            releaseTitle =
+            firstNonBlank(root, "releaseTitle", "title")
+                .ifEmpty { "${config.userAgentAppName.trim()} $versionTag".trim() },
+            changelog = extractFallbackChangelog(root),
+            publishedAt = firstNonBlank(root, "publishedAt", "published_at"),
+            apkName = apkName,
+            apkDownloadUrl = apkDownloadUrl,
+            apkSizeBytes = root.optLong("apkSizeBytes", root.optLong("size", 0L)).coerceAtLeast(0L),
+            sha256SumsUrl = sha256SumsUrl
+        )
     }
 
     public fun parseReleaseJson(rawJson: String, config: GitHubUpdateConfig): ReleaseUpdateInfo? {
@@ -430,7 +409,14 @@ public object GitHubUpdateClient {
             }
             var connection: HttpURLConnection? = null
             try {
-                connection = openDownloadConnection(config, urlString, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS)
+                connection =
+                    openValidatedConnection(
+                        initialUrl = urlString,
+                        acceptHeader = null,
+                        userAgent = config.userAgent,
+                        connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                        readTimeoutMs = READ_TIMEOUT_MS
+                    )
                 val code = connection.responseCode
                 when {
                     code != HttpURLConnection.HTTP_OK ->
@@ -497,6 +483,141 @@ public object GitHubUpdateClient {
     }
 }
 
+private fun readVersionJsonFallbackResponse(
+    connection: HttpURLConnection,
+    config: GitHubUpdateConfig
+): GitHubReleaseCheckResult {
+    val code = connection.responseCode
+    if (code != HttpURLConnection.HTTP_OK) {
+        return GitHubReleaseCheckResult.NetworkError(
+            message = "GitHub API terkena batas dan cadangan version.json gagal (HTTP $code).",
+            reason = UpdateCheckErrorReason.HTTP_ERROR
+        )
+    }
+    val body = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+    val parsed = GitHubUpdateClient.parseVersionJsonFallback(body, config)
+    return if (parsed == null) {
+        GitHubReleaseCheckResult.IncompleteRelease(
+            message = "Format cadangan version.json tidak lengkap.",
+            reason = UpdateCheckErrorReason.INCOMPLETE_RELEASE
+        )
+    } else {
+        GitHubReleaseCheckResult.Fetched(release = parsed, rawJson = body, etag = null)
+    }
+}
+
+private fun firstNonBlank(root: JSONObject, vararg keys: String): String {
+    for (key in keys) {
+        val value = root.optString(key, "").trim()
+        if (value.isNotEmpty()) return value
+    }
+    return ""
+}
+
+internal fun resolveValidatedRedirectUrl(currentUrl: String, locationHeader: String?): String? {
+    val rawLocation = locationHeader?.trim().orEmpty()
+    if (rawLocation.isEmpty()) return null
+    val resolved =
+        try {
+            URL(URL(currentUrl), rawLocation).toString()
+        } catch (_: MalformedURLException) {
+            return null
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+    return resolved.takeIf { GitHubUpdateClient.isAllowedHttpsUrl(it) }
+}
+
+private fun openValidatedConnection(
+    initialUrl: String,
+    acceptHeader: String?,
+    userAgent: String,
+    connectTimeoutMs: Int,
+    readTimeoutMs: Int,
+    connectionFactory: (String) -> HttpURLConnection = { url -> URL(url).openConnection() as HttpURLConnection }
+): HttpURLConnection {
+    var currentUrl: String? = initialUrl
+    var hop = 0
+    while (currentUrl != null && hop <= GitHubUpdateClientDefaults.MAX_REDIRECT_HOPS) {
+        if (!GitHubUpdateClient.isAllowedHttpsUrl(currentUrl)) {
+            throw UpdateDownloadException(
+                reason = UpdateDownloadErrorReason.INVALID_URL,
+                message = "URL atau redirect harus memakai HTTPS dari host GitHub yang diizinkan."
+            )
+        }
+        val connection =
+            connectionFactory(currentUrl).apply {
+                requestMethod = "GET"
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                instanceFollowRedirects = false
+                if (!acceptHeader.isNullOrBlank()) {
+                    setRequestProperty("Accept", acceptHeader)
+                }
+                setRequestProperty("User-Agent", userAgent)
+            }
+        val code = connection.responseCode
+        val isRedirect =
+            code == HttpURLConnection.HTTP_MOVED_PERM ||
+                code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                code == HttpURLConnection.HTTP_SEE_OTHER ||
+                code == GitHubUpdateClientDefaults.HTTP_TEMP_REDIRECT ||
+                code == GitHubUpdateClientDefaults.HTTP_PERM_REDIRECT
+        if (!isRedirect) return connection
+
+        val nextUrl = resolveValidatedRedirectUrl(currentUrl, connection.getHeaderField("Location"))
+        connection.disconnect()
+        currentUrl = nextUrl
+        hop++
+    }
+    throw UpdateDownloadException(
+        reason = if (currentUrl ==
+            null
+        ) {
+            UpdateDownloadErrorReason.INVALID_URL
+        } else {
+            UpdateDownloadErrorReason.HTTP_ERROR
+        },
+        message =
+        if (currentUrl == null) {
+            "Redirect mengarah ke URL tidak valid atau host yang tidak diizinkan."
+        } else {
+            "Terlalu banyak redirect saat menghubungi GitHub."
+        }
+    )
+}
+
+private fun extractApkNameFromUrl(urlString: String): String {
+    val path =
+        try {
+            URL(urlString).path
+        } catch (_: MalformedURLException) {
+            return ""
+        }
+    val lastSegment = path.substringAfterLast('/').trim()
+    return if (lastSegment.endsWith(".apk", ignoreCase = true)) lastSegment else ""
+}
+
+private fun extractFallbackChangelog(root: JSONObject): String {
+    val canonical = root.optString("changelog", "").trim()
+    if (canonical.isNotEmpty()) return canonical
+    val legacyBody = root.optString("body", "").trim()
+    if (legacyBody.isNotEmpty()) return legacyBody
+
+    val rawNotes = root.opt("releaseNotes") ?: return ""
+    return when (rawNotes) {
+        is String -> rawNotes.trim()
+        is JSONArray ->
+            buildList {
+                for (index in 0 until rawNotes.length()) {
+                    val line = rawNotes.optString(index).trim()
+                    if (line.isNotEmpty()) add(line)
+                }
+            }.joinToString(separator = "\n")
+        else -> ""
+    }
+}
+
 private fun openLatestReleaseConnection(
     config: GitHubUpdateConfig,
     etagToSend: String?,
@@ -525,9 +646,10 @@ private suspend fun executeApkDownload(
     var connection: HttpURLConnection? = null
     return try {
         connection =
-            openDownloadConnection(
-                config = config,
-                urlString = urlString,
+            openValidatedConnection(
+                initialUrl = urlString,
+                acceptHeader = null,
+                userAgent = config.userAgent,
                 connectTimeoutMs = GitHubUpdateClientDefaults.CONNECT_TIMEOUT_MS,
                 readTimeoutMs = GitHubUpdateClientDefaults.DOWNLOAD_READ_TIMEOUT_MS
             )
@@ -583,6 +705,9 @@ private object GitHubUpdateClientDefaults {
     const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
     const val FULL_PROGRESS_PERCENT = 100
     const val APK_BUFFER_BYTES = 16_384
+    const val MAX_REDIRECT_HOPS = 5
+    const val HTTP_TEMP_REDIRECT = 307
+    const val HTTP_PERM_REDIRECT = 308
 }
 
 private suspend fun streamApkToFile(
@@ -648,19 +773,6 @@ private fun toDownloadException(error: Exception, isApk: Boolean): UpdateDownloa
             cause = error
         )
     else -> throw error
-}
-
-private fun openDownloadConnection(
-    config: GitHubUpdateConfig,
-    urlString: String,
-    connectTimeoutMs: Int,
-    readTimeoutMs: Int
-): HttpURLConnection = (URL(urlString).openConnection() as HttpURLConnection).apply {
-    requestMethod = "GET"
-    connectTimeout = connectTimeoutMs
-    readTimeout = readTimeoutMs
-    instanceFollowRedirects = true
-    setRequestProperty("User-Agent", config.userAgent)
 }
 
 private fun readChecksumText(input: InputStream, maxBytes: Int): String {

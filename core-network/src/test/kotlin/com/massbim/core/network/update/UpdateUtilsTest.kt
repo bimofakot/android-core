@@ -90,4 +90,15 @@ class UpdateUtilsTest {
             tempDir.deleteRecursively()
         }
     }
+
+    @Test
+    fun `resolveValidatedRedirectUrl menerima host GitHub HTTPS dan menolak host asing atau HTTP`() {
+        val base = "https://github.com/bimofakot/mass-void/releases/latest/download/version.json"
+        val allowed = "https://objects.githubusercontent.com/github-production-release-asset/12345"
+
+        assertEquals(allowed, resolveValidatedRedirectUrl(base, allowed))
+        assertNull(resolveValidatedRedirectUrl(base, "http://github.com/bimofakot/mass-void/app.apk"))
+        assertNull(resolveValidatedRedirectUrl(base, "https://evil.example.com/app.apk"))
+        assertNull(resolveValidatedRedirectUrl(base, ""))
+    }
 }
