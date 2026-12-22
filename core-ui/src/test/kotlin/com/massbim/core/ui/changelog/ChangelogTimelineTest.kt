@@ -24,13 +24,13 @@ class ChangelogTimelineTest {
                 headline = "Headline v0.5.0",
                 summary = "Ringkasan rilis v0.5.0",
                 items =
-                    listOf(
-                        ChangelogItemModel(
-                            category = ChangelogCategory.FEATURE,
-                            title = "Item Fitur Utama",
-                            detail = "Detail item fitur utama",
-                        ),
-                    ),
+                listOf(
+                    ChangelogItemModel(
+                        category = ChangelogCategory.FEATURE,
+                        title = "Item Fitur Utama",
+                        detail = "Detail item fitur utama"
+                    )
+                )
             ),
             ChangelogReleaseModel(
                 versionName = "0.4.0",
@@ -38,14 +38,14 @@ class ChangelogTimelineTest {
                 headline = "Headline v0.4.0",
                 summary = "Ringkasan rilis v0.4.0",
                 items =
-                    listOf(
-                        ChangelogItemModel(
-                            category = ChangelogCategory.FIX,
-                            title = "Item Perbaikan",
-                            detail = "Detail item perbaikan",
-                        ),
-                    ),
-            ),
+                listOf(
+                    ChangelogItemModel(
+                        category = ChangelogCategory.FIX,
+                        title = "Item Perbaikan",
+                        detail = "Detail item perbaikan"
+                    )
+                )
+            )
         )
 
     @Test
@@ -54,7 +54,7 @@ class ChangelogTimelineTest {
             MaterialTheme {
                 ChangelogTimeline(
                     currentVersionName = "0.5.0",
-                    releases = sampleReleases,
+                    releases = sampleReleases
                 )
             }
         }

@@ -20,7 +20,7 @@ public val MassbimLightSemanticColors: MassbimSemanticColors =
         info = Color(0xFF0284C7),
         onInfo = Color(0xFFFFFFFF),
         infoContainer = Color(0xFFE0F2FE),
-        onInfoContainer = Color(0xFF0C4A6E),
+        onInfoContainer = Color(0xFF0C4A6E)
     )
 
 public val MassbimDarkSemanticColors: MassbimSemanticColors =
@@ -36,7 +36,7 @@ public val MassbimDarkSemanticColors: MassbimSemanticColors =
         info = Color(0xFF38BDF8),
         onInfo = Color(0xFF082F49),
         infoContainer = Color(0xFF0C4A6E),
-        onInfoContainer = Color(0xFFE0F2FE),
+        onInfoContainer = Color(0xFFE0F2FE)
     )
 
 public val LocalMassbimSemanticColors: ProvidableCompositionLocal<MassbimSemanticColors> =
@@ -72,7 +72,7 @@ public val MassbimLightColorScheme: ColorScheme =
         error = Color(0xFFDC2626),
         onError = Color(0xFFFFFFFF),
         errorContainer = Color(0xFFFEE2E2),
-        onErrorContainer = Color(0xFF7F1D1D),
+        onErrorContainer = Color(0xFF7F1D1D)
     )
 
 public val MassbimDarkColorScheme: ColorScheme =
@@ -105,5 +105,5 @@ public val MassbimDarkColorScheme: ColorScheme =
         error = Color(0xFFF87171),
         onError = Color(0xFF450A0A),
         errorContainer = Color(0xFF7F1D1D),
-        onErrorContainer = Color(0xFFFEE2E2),
+        onErrorContainer = Color(0xFFFEE2E2)
     )

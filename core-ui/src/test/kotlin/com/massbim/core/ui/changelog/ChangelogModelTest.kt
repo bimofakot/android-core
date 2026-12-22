@@ -10,9 +10,9 @@ public class ChangelogModelTest {
             listOf(
                 ChangelogCategory.FEATURE,
                 ChangelogCategory.IMPROVEMENT,
-                ChangelogCategory.FIX,
+                ChangelogCategory.FIX
             ),
-            ChangelogCategory.entries,
+            ChangelogCategory.entries
         )
     }
 
@@ -21,7 +21,7 @@ public class ChangelogModelTest {
         val item =
             ChangelogItemModel(
                 category = ChangelogCategory.FEATURE,
-                title = "New theme",
+                title = "New theme"
             )
         assertEquals(ChangelogCategory.FEATURE, item.category)
         assertEquals("New theme", item.title)
@@ -35,15 +35,15 @@ public class ChangelogModelTest {
                 ChangelogItemModel(
                     category = ChangelogCategory.FIX,
                     title = "Crash fix",
-                    detail = "Fixed null check",
-                ),
+                    detail = "Fixed null check"
+                )
             )
         val release =
             ChangelogReleaseModel(
                 versionName = "0.4.3",
                 dateLabel = "2026-12-20",
                 headline = "Stability update",
-                items = items,
+                items = items
             )
 
         assertEquals("0.4.3", release.versionName)

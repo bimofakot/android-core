@@ -3,6 +3,7 @@ package com.massbim.core.update
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.Signature
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -13,7 +14,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30])
@@ -46,9 +46,9 @@ class ApkVerifierTest {
         assertEquals(
             ApkVerificationResult.PackageNameMismatch(
                 expected = context.packageName,
-                actual = "com.example.other",
+                actual = "com.example.other"
             ),
-            result,
+            result
         )
     }
 
@@ -62,8 +62,8 @@ class ApkVerifierTest {
             createPackageInfo(
                 packageName = context.packageName,
                 versionCode = 10L,
-                signatures = arrayOf(cert),
-            ),
+                signatures = arrayOf(cert)
+            )
         )
 
         shadowPm.setPackageArchiveInfo(
@@ -71,15 +71,15 @@ class ApkVerifierTest {
             createPackageInfo(
                 packageName = context.packageName,
                 versionCode = 9L,
-                signatures = arrayOf(cert),
-            ),
+                signatures = arrayOf(cert)
+            )
         )
         assertEquals(
             ApkVerificationResult.DowngradeNotAllowed(
                 installedVersionCode = 10L,
-                candidateVersionCode = 9L,
+                candidateVersionCode = 9L
             ),
-            ApkVerifier.verify(context, apkFile),
+            ApkVerifier.verify(context, apkFile)
         )
 
         shadowPm.setPackageArchiveInfo(
@@ -87,15 +87,15 @@ class ApkVerifierTest {
             createPackageInfo(
                 packageName = context.packageName,
                 versionCode = 10L,
-                signatures = arrayOf(cert),
-            ),
+                signatures = arrayOf(cert)
+            )
         )
         assertEquals(
             ApkVerificationResult.DowngradeNotAllowed(
                 installedVersionCode = 10L,
-                candidateVersionCode = 10L,
+                candidateVersionCode = 10L
             ),
-            ApkVerifier.verify(context, apkFile, allowSameVersion = false),
+            ApkVerifier.verify(context, apkFile, allowSameVersion = false)
         )
         val sameVersionAllowed = ApkVerifier.verify(context, apkFile, allowSameVersion = true)
         assertTrue(sameVersionAllowed is ApkVerificationResult.Valid)
@@ -111,21 +111,21 @@ class ApkVerifierTest {
             createPackageInfo(
                 packageName = context.packageName,
                 versionCode = 10L,
-                signatures = arrayOf(cert),
-            ),
+                signatures = arrayOf(cert)
+            )
         )
         shadowPm.setPackageArchiveInfo(
             apkFile.absolutePath,
             createPackageInfo(
                 packageName = context.packageName,
                 versionCode = 11L,
-                signatures = null,
-            ),
+                signatures = null
+            )
         )
 
         assertEquals(
             ApkVerificationResult.MissingSigningCertificates,
-            ApkVerifier.verify(context, apkFile),
+            ApkVerifier.verify(context, apkFile)
         )
     }
 
@@ -140,16 +140,16 @@ class ApkVerifierTest {
             createPackageInfo(
                 packageName = context.packageName,
                 versionCode = 10L,
-                signatures = arrayOf(installedCert),
-            ),
+                signatures = arrayOf(installedCert)
+            )
         )
         shadowPm.setPackageArchiveInfo(
             apkFile.absolutePath,
             createPackageInfo(
                 packageName = context.packageName,
                 versionCode = 11L,
-                signatures = arrayOf(candidateCert),
-            ),
+                signatures = arrayOf(candidateCert)
+            )
         )
 
         val result = ApkVerifier.verify(context, apkFile)
@@ -166,16 +166,16 @@ class ApkVerifierTest {
             createPackageInfo(
                 packageName = context.packageName,
                 versionCode = 10L,
-                signatures = arrayOf(cert),
-            ),
+                signatures = arrayOf(cert)
+            )
         )
         shadowPm.setPackageArchiveInfo(
             apkFile.absolutePath,
             createPackageInfo(
                 packageName = context.packageName,
                 versionCode = 11L,
-                signatures = arrayOf(cert),
-            ),
+                signatures = arrayOf(cert)
+            )
         )
 
         val result = ApkVerifier.verify(context, apkFile)
@@ -186,15 +186,78 @@ class ApkVerifierTest {
         assertEquals(1, valid.signingCertSha256.size)
     }
 
+    @Test
+    fun `isSigningCertTrusted supports v3 key rotation when single signer`() {
+        val installed =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("oldCertHash"),
+                hasMultipleSigners = false
+            )
+        val candidate =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("oldCertHash", "newCertHash"),
+                hasMultipleSigners = false
+            )
+
+        assertTrue(ApkVerifier.isSigningCertTrusted(installed, candidate))
+    }
+
+    @Test
+    fun `isSigningCertTrusted accepts multi-signer only when all signers match exactly`() {
+        val installed =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA", "certB"),
+                hasMultipleSigners = true
+            )
+        val candidateSameSet =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certB", "certA"),
+                hasMultipleSigners = true
+            )
+
+        assertTrue(ApkVerifier.isSigningCertTrusted(installed, candidateSameSet))
+    }
+
+    @Test
+    fun `isSigningCertTrusted rejects multi-signer with partial overlap`() {
+        val installed =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA", "certB"),
+                hasMultipleSigners = true
+            )
+        val candidatePartial =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA", "certC"),
+                hasMultipleSigners = true
+            )
+
+        assertTrue(!ApkVerifier.isSigningCertTrusted(installed, candidatePartial))
+    }
+
+    @Test
+    fun `isSigningCertTrusted rejects downgrade from multi-signer to single-signer`() {
+        val installed =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA", "certB"),
+                hasMultipleSigners = true
+            )
+        val candidateSingle =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA"),
+                hasMultipleSigners = false
+            )
+
+        assertTrue(!ApkVerifier.isSigningCertTrusted(installed, candidateSingle))
+    }
+
     @Suppress("DEPRECATION")
     private fun createPackageInfo(
         packageName: String,
         versionCode: Long,
-        signatures: Array<Signature>? = null,
-    ): PackageInfo =
-        PackageInfo().apply {
-            this.packageName = packageName
-            this.longVersionCode = versionCode
-            this.signatures = signatures
-        }
+        signatures: Array<Signature>? = null
+    ): PackageInfo = PackageInfo().apply {
+        this.packageName = packageName
+        this.longVersionCode = versionCode
+        this.signatures = signatures
+    }
 }

@@ -4,6 +4,21 @@ Semua perubahan penting pada proyek `bimofakot/android-core` dicatat di file ini
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-22
+
+### Diperbaiki
+- **`:core-update` (`ApkVerifier` — ADR-02):** Membedakan `signingInfo.hasMultipleSigners()` pada API 28+ sehingga *multi-signer* wajib cocok penuh (bukan sekadar irisan), mendukung rotasi kunci APK Signature Scheme v3 lewat `signingCertificateHistory`, mencegah *downgrade* diam-diam dari *multi-signer* ke *single-signer*, serta mengekstrak `isSigningCertTrusted` untuk unit test deterministik.
+- **`:core-network` (`GitHubUpdateClient` — ADR-04):** Menonaktifkan auto-redirect (`instanceFollowRedirects = false`) pada koneksi pengunduhan dan fallback `version.json`, lalu mengikuti redirect secara manual maksimal 5 hop dengan validasi HTTPS dan allowlist host GitHub di setiap hop.
+- **`:core-network` (`GitHubUpdateClient` — ADR-05):** Menyatukan `parseVersionJsonFallback()` ke skema kanonik 8 field yang sama dengan `VersionJsonParser` di `:core-update`, sambil tetap mempertahankan alias fallback lama (`latestVersion`, `tag`, `version`, `tag_name`, `url`, `apkUrl`, `download_url`, `title`, `body`, `releaseNotes`, `published_at`, `apk_name`, `size`).
+- **`:core-update` (`SafeApkDownloader`):** Memperketat validasi `isSafeFileName()` (menolak `"."`, string blank, dan null byte `\u0000`), memakai `FileSafeguards.resolveInside()` untuk membangun `partFile`/`finalFile`, mempersempit blok `catch` di `fetchExpectedSha256()`, serta menangani nilai balik `delete()`.
+
+### Diubah
+- **`:sample` & versi rilis:** Menaikkan `version` di root `build.gradle.kts` dan `versionName` di `sample/build.gradle.kts` ke `0.5.1` (beserta kenaikan `versionCode`).
+- **CI (`.github/workflows/ci.yml`):** Menambahkan `paths-ignore` untuk `**/*.md` dan `docs/**`, memperbarui label `detekt` menjadi `0 baseline`, menambahkan tips `@dependabot rebase`, serta menambahkan blok `Warning Kompiler (Non-Mendesak)` siap *copy-paste* pada ringkasan CI hijau maupun gagal.
+
+### Dokumentasi
+- **`:core-update` (`ApkInstaller` — ADR-01):** Menjelaskan di KDoc bahwa `UPDATE_PACKAGES_WITHOUT_USER_ACTION` bersifat *opt-in* di manifest aplikasi konsumen dan jalur fallback `PendingUserAction` tetap wajib ditangani, serta mencatat perilaku `SharedFlow(replay = 0)` saat tidak ada collector aktif atau terjadi *process death*.
+
 ## [0.5.0] - 2026-12-21
 
 ### Added

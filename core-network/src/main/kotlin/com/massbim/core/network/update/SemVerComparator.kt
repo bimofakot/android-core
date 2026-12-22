@@ -2,19 +2,14 @@ package com.massbim.core.network.update
 
 import java.util.Locale
 
-public data class SemVer(
-    val major: Int,
-    val minor: Int,
-    val patch: Int,
-    val preRelease: String? = null,
-) : Comparable<SemVer> {
-    override fun compareTo(other: SemVer): Int =
-        when {
-            major != other.major -> major.compareTo(other.major)
-            minor != other.minor -> minor.compareTo(other.minor)
-            patch != other.patch -> patch.compareTo(other.patch)
-            else -> comparePreRelease(other.preRelease)
-        }
+public data class SemVer(val major: Int, val minor: Int, val patch: Int, val preRelease: String? = null) :
+    Comparable<SemVer> {
+    override fun compareTo(other: SemVer): Int = when {
+        major != other.major -> major.compareTo(other.major)
+        minor != other.minor -> minor.compareTo(other.minor)
+        patch != other.patch -> patch.compareTo(other.patch)
+        else -> comparePreRelease(other.preRelease)
+    }
 
     private fun comparePreRelease(otherPreRelease: String?): Int {
         val thisPre = preRelease?.takeIf { it.isNotBlank() }
@@ -33,10 +28,7 @@ public data class SemVer(
         return thisParts.size.compareTo(otherParts.size)
     }
 
-    private fun comparePreReleasePart(
-        left: String,
-        right: String,
-    ): Int {
+    private fun comparePreReleasePart(left: String, right: String): Int {
         val leftNum = left.toIntOrNull()
         val rightNum = right.toIntOrNull()
         return when {
@@ -55,13 +47,12 @@ public data class SemVer(
 public object SemVerComparator {
     private val SEMVER_REGEX = Regex("""^(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$""")
 
-    public fun normalizeVersionTag(rawVersion: String): String =
-        rawVersion
-            .trim()
-            .removePrefix("v")
-            .removePrefix("V")
-            .trim()
-            .lowercase(Locale.ROOT)
+    public fun normalizeVersionTag(rawVersion: String): String = rawVersion
+        .trim()
+        .removePrefix("v")
+        .removePrefix("V")
+        .trim()
+        .lowercase(Locale.ROOT)
 
     public fun parse(rawVersion: String): SemVer? {
         val cleaned = normalizeVersionTag(rawVersion)
@@ -74,10 +65,7 @@ public object SemVerComparator {
         return SemVer(major = major, minor = minor, patch = patch, preRelease = preRelease)
     }
 
-    public fun compare(
-        leftVersion: String,
-        rightVersion: String,
-    ): Int {
+    public fun compare(leftVersion: String, rightVersion: String): Int {
         val left = parse(leftVersion)
         val right = parse(rightVersion)
         if (left != null && right != null) {
@@ -86,10 +74,7 @@ public object SemVerComparator {
         return normalizeVersionTag(leftVersion).compareTo(normalizeVersionTag(rightVersion))
     }
 
-    public fun isNewerVersion(
-        candidateVersion: String,
-        currentVersion: String,
-    ): Boolean {
+    public fun isNewerVersion(candidateVersion: String, currentVersion: String): Boolean {
         val candidate = parse(candidateVersion) ?: return false
         val current = parse(currentVersion) ?: return false
         return candidate > current

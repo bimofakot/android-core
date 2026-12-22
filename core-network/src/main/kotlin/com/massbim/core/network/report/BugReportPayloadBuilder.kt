@@ -16,19 +16,15 @@ public object BugReportPayloadBuilder {
     public fun buildRequestHeaders(
         config: BugReportConfig,
         versionName: String,
-        versionCode: Int,
-    ): Map<String, String> =
-        mapOf(
-            "X-Massbim-Client" to config.clientHeaderValue,
-            "X-Massbim-App" to config.appName,
-            "X-Massbim-Version" to versionName,
-            "X-Massbim-Version-Code" to versionCode.toString(),
-        )
+        versionCode: Int
+    ): Map<String, String> = mapOf(
+        "X-Massbim-Client" to config.clientHeaderValue,
+        "X-Massbim-App" to config.appName,
+        "X-Massbim-Version" to versionName,
+        "X-Massbim-Version-Code" to versionCode.toString()
+    )
 
-    public fun buildJsonPayload(
-        config: BugReportConfig,
-        request: BugReportSubmissionRequest,
-    ): String {
+    public fun buildJsonPayload(config: BugReportConfig, request: BugReportSubmissionRequest): String {
         val attachmentsArray = JSONArray()
         request.attachments.take(BugReportAttachmentProcessor.MAX_IMAGES).forEach { att ->
             if (att.file.exists() && att.file.length() in 1..BugReportAttachmentProcessor.MAX_IMAGE_BYTES.toLong()) {
@@ -57,7 +53,7 @@ public object BugReportPayloadBuilder {
                             request.diagnosticsSummary.trim().take(MAX_DIAGNOSTICS_LENGTH)
                         } else {
                             "Tidak disertakan"
-                        },
+                        }
                     )
                     if (request.includeCrashLog && !request.crashLogText.isNullOrBlank()) {
                         put("crashLog", request.crashLogText.trim().take(MAX_CRASH_LOG_LENGTH))

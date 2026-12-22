@@ -12,7 +12,7 @@ android {
             release(
                 libs.versions.compileSdk
                     .get()
-                    .toInt(),
+                    .toInt()
             ) {
                 minorApiLevel = 2
             }
@@ -28,8 +28,8 @@ android {
             libs.versions.targetSdk
                 .get()
                 .toInt()
-        versionCode = 1
-        versionName = "0.4.0"
+        versionCode = 2
+        versionName = "0.5.1"
     }
 
     buildTypes {
@@ -38,7 +38,7 @@ android {
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
+                "proguard-rules.pro"
             )
         }
     }

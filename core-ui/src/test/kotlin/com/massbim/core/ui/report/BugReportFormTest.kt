@@ -27,7 +27,7 @@ class BugReportFormTest {
     private val sampleCategories =
         listOf(
             BugReportCategoryOption(id = "ui", label = "Antarmuka (UI)"),
-            BugReportCategoryOption(id = "crash", label = "Aplikasi Crash"),
+            BugReportCategoryOption(id = "crash", label = "Aplikasi Crash")
         )
 
     private val baseState =
@@ -37,13 +37,13 @@ class BugReportFormTest {
             message = "Deskripsi bug awal",
             replyEmail = "test@example.com",
             attachments =
-                listOf(
-                    BugReportAttachmentItem(
-                        id = "att1",
-                        displayName = "screenshot.jpg",
-                        subtitle = "500 KB",
-                    ),
-                ),
+            listOf(
+                BugReportAttachmentItem(
+                    id = "att1",
+                    displayName = "screenshot.jpg",
+                    subtitle = "500 KB"
+                )
+            )
         )
 
     @Test
@@ -59,7 +59,7 @@ class BugReportFormTest {
                     onRemoveAttachmentClick = {},
                     onIncludeDiagnosticsChange = {},
                     onIncludeCrashLogChange = {},
-                    onSubmitClick = {},
+                    onSubmitClick = {}
                 )
             }
         }
@@ -92,7 +92,7 @@ class BugReportFormTest {
                     onRemoveAttachmentClick = { removedAttachmentId = it },
                     onIncludeDiagnosticsChange = {},
                     onIncludeCrashLogChange = {},
-                    onSubmitClick = { submitClicked = true },
+                    onSubmitClick = { submitClicked = true }
                 )
             }
         }
@@ -128,7 +128,7 @@ class BugReportFormTest {
                     onRemoveAttachmentClick = {},
                     onIncludeDiagnosticsChange = {},
                     onIncludeCrashLogChange = {},
-                    onSubmitClick = {},
+                    onSubmitClick = {}
                 )
             }
         }

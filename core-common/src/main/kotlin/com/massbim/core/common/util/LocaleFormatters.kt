@@ -28,46 +28,33 @@ public object LocaleFormatters {
      * Parameter [context] dipertahankan untuk kompatibilitas dengan pemanggil lama.
      */
     @Suppress("UNUSED_PARAMETER")
-    public fun formatFileSizeDisplay(
-        context: Context,
-        bytes: Long,
-        locale: Locale = DISPLAY_LOCALE,
-    ): String = formatFileSizeDisplay(bytes = bytes, locale = locale)
+    public fun formatFileSizeDisplay(context: Context, bytes: Long, locale: Locale = DISPLAY_LOCALE): String =
+        formatFileSizeDisplay(bytes = bytes, locale = locale)
 
     /**
      * Memformat ukuran file (SI desimal, 2 digit desimal untuk KB ke atas) sesuai [locale].
      */
-    public fun formatFileSizeDisplay(
-        bytes: Long,
-        locale: Locale = DISPLAY_LOCALE,
-    ): String = formatSiBytes(bytes = bytes, locale = locale, pattern = LONG_SIZE_PATTERN)
+    public fun formatFileSizeDisplay(bytes: Long, locale: Locale = DISPLAY_LOCALE): String =
+        formatSiBytes(bytes = bytes, locale = locale, pattern = LONG_SIZE_PATTERN)
 
     /**
      * Memformat ukuran file ringkas (SI desimal, 1 digit desimal untuk KB ke atas) sesuai [locale].
      * Parameter [context] dipertahankan untuk kompatibilitas dengan pemanggil lama.
      */
     @Suppress("UNUSED_PARAMETER")
-    public fun formatShortFileSizeDisplay(
-        context: Context,
-        bytes: Long,
-        locale: Locale = DISPLAY_LOCALE,
-    ): String = formatShortFileSizeDisplay(bytes = bytes, locale = locale)
+    public fun formatShortFileSizeDisplay(context: Context, bytes: Long, locale: Locale = DISPLAY_LOCALE): String =
+        formatShortFileSizeDisplay(bytes = bytes, locale = locale)
 
     /**
      * Memformat ukuran file ringkas (SI desimal, 1 digit desimal untuk KB ke atas) sesuai [locale].
      */
-    public fun formatShortFileSizeDisplay(
-        bytes: Long,
-        locale: Locale = DISPLAY_LOCALE,
-    ): String = formatSiBytes(bytes = bytes, locale = locale, pattern = SHORT_SIZE_PATTERN)
+    public fun formatShortFileSizeDisplay(bytes: Long, locale: Locale = DISPLAY_LOCALE): String =
+        formatSiBytes(bytes = bytes, locale = locale, pattern = SHORT_SIZE_PATTERN)
 
     /**
      * Memformat pecahan (0..1) menjadi string persentase 1 digit desimal sesuai [locale].
      */
-    public fun formatPercentageDisplay(
-        fraction: Float,
-        locale: Locale = DISPLAY_LOCALE,
-    ): String {
+    public fun formatPercentageDisplay(fraction: Float, locale: Locale = DISPLAY_LOCALE): String {
         val clamped = fraction.coerceIn(0f, 1f) * PERCENT_SCALE
         val formatter = createDecimalFormat(pattern = PERCENT_PATTERN, locale = locale)
         return "${formatter.format(clamped)}%"
@@ -75,16 +62,10 @@ public object LocaleFormatters {
 
     public fun normalizeInternalKey(raw: String): String = raw.trim().lowercase(INTERNAL_LOCALE)
 
-    public fun formatInternalDecimal(
-        value: Double,
-        decimals: Int = 2,
-    ): String = String.format(INTERNAL_LOCALE, "%.${decimals}f", value)
+    public fun formatInternalDecimal(value: Double, decimals: Int = 2): String =
+        String.format(INTERNAL_LOCALE, "%.${decimals}f", value)
 
-    private fun formatSiBytes(
-        bytes: Long,
-        locale: Locale,
-        pattern: String,
-    ): String {
+    private fun formatSiBytes(bytes: Long, locale: Locale, pattern: String): String {
         val safeBytes = bytes.coerceAtLeast(0L)
         if (safeBytes < SI_BASE) {
             return "$safeBytes ${SI_UNITS[0]}"
@@ -99,10 +80,7 @@ public object LocaleFormatters {
         return "${formatter.format(value)} ${SI_UNITS[unitIndex]}"
     }
 
-    private fun createDecimalFormat(
-        pattern: String,
-        locale: Locale,
-    ): DecimalFormat =
+    private fun createDecimalFormat(pattern: String, locale: Locale): DecimalFormat =
         DecimalFormat(pattern, DecimalFormatSymbols.getInstance(locale)).apply {
             roundingMode = RoundingMode.HALF_UP
         }

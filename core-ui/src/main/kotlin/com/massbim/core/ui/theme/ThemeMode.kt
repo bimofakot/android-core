@@ -1,11 +1,9 @@
 package com.massbim.core.ui.theme
 
-public enum class ThemeMode(
-    public val storageKey: String,
-) {
+public enum class ThemeMode(public val storageKey: String) {
     SYSTEM("system"),
     LIGHT("light"),
-    DARK("dark"),
+    DARK("dark")
     ;
 
     public companion object {

@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
             context = this,
             appName = "AndroidCoreSample",
             versionName = BuildConfig.VERSION_NAME,
-            versionCode = BuildConfig.VERSION_CODE,
+            versionCode = BuildConfig.VERSION_CODE
         )
         verifyCoreNetworkSmoke(this)
 
@@ -67,13 +67,13 @@ class MainActivity : ComponentActivity() {
         val repo =
             BugReportRepository(
                 context = context,
-                config = BugReportConfig(appName = "AndroidCoreSample"),
+                config = BugReportConfig(appName = "AndroidCoreSample")
             )
         val hasUpdate = SemVerComparator.isNewerVersion("v0.2.0", "0.1.0")
         val hashMatch =
             Sha256SumsParser.parseExpectedHash(
                 sumsContent = "${"a".repeat(64)}  Sample-v0.2.0.apk",
-                targetFileName = "Sample-v0.2.0.apk",
+                targetFileName = "Sample-v0.2.0.apk"
             )
         val updateConfig =
             GitHubUpdateConfig(
@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
                 repo = "android-core",
                 apkNamePrefix = "Sample-v",
                 userAgentAppName = "AndroidCoreSample",
-                currentVersionName = BuildConfig.VERSION_NAME,
+                currentVersionName = BuildConfig.VERSION_NAME
             )
         val hasNetworkSmoke =
             hasUpdate && hashMatch != null && updateConfig.latestReleaseUrl.isNotEmpty()
@@ -112,28 +112,30 @@ private fun SampleScreen(cacheDir: File) {
                     context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Crash Report", summaryText))
             },
-            onDismiss = { showCrashDialog = false },
+            onDismiss = { showCrashDialog = false }
         )
     }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         Column(
             modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = "Android Core Sample",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) — Pengujian :core-common, :core-network & :core-ui",
+                text =
+                "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})" +
+                    " — Pengujian :core-common, :core-network & :core-ui",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -143,10 +145,10 @@ private fun SampleScreen(cacheDir: File) {
                     throw IllegalStateException("Simulasi crash dari Android Core Sample")
                 },
                 colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                    ),
-                modifier = Modifier.fillMaxWidth(),
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error
+                ),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Simulasi Crash Nyata")
             }
@@ -158,15 +160,15 @@ private fun SampleScreen(cacheDir: File) {
                         appName = "AndroidCoreSample",
                         threadName = Thread.currentThread().name,
                         throwable =
-                            IllegalStateException(
-                                "Tes path sensitif: /data/user/0/com.massbim.sample/files/rahasia.pdf",
-                            ),
+                        IllegalStateException(
+                            "Tes path sensitif: /data/user/0/com.massbim.sample/files/rahasia.pdf"
+                        ),
                         versionName = BuildConfig.VERSION_NAME,
-                        versionCode = BuildConfig.VERSION_CODE,
+                        versionCode = BuildConfig.VERSION_CODE
                     )
                     pendingReport = CrashRecoveryManager.readPendingCrashReport(cacheDir)
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Tulis Laporan Crash Dummy (Tanpa Keluar)")
             }
@@ -174,7 +176,7 @@ private fun SampleScreen(cacheDir: File) {
             OutlinedButton(
                 onClick = { showCrashDialog = true },
                 enabled = pendingReport != null,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Tampilkan CrashReportDialog (:core-ui)")
             }
@@ -185,7 +187,7 @@ private fun SampleScreen(cacheDir: File) {
                     pendingReport = null
                 },
                 enabled = pendingReport != null,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Hapus Laporan Crash")
             }
@@ -193,15 +195,21 @@ private fun SampleScreen(cacheDir: File) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = if (pendingReport != null) "Laporan Crash Tersimpan:" else "Belum ada laporan crash tersimpan.",
-                        style = MaterialTheme.typography.titleSmall,
+                        text = if (pendingReport !=
+                            null
+                        ) {
+                            "Laporan Crash Tersimpan:"
+                        } else {
+                            "Belum ada laporan crash tersimpan."
+                        },
+                        style = MaterialTheme.typography.titleSmall
                     )
                     if (pendingReport != null) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = pendingReport?.summaryText.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = FontFamily.Monospace
                         )
                     }
                 }

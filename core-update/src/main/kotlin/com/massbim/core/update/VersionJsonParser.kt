@@ -3,11 +3,11 @@ package com.massbim.core.update
 import com.massbim.core.network.update.GitHubUpdateClient
 import com.massbim.core.network.update.GitHubUpdateConfig
 import com.massbim.core.network.update.ReleaseUpdateInfo
+import java.net.MalformedURLException
+import java.net.URL
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import java.net.MalformedURLException
-import java.net.URL
 
 /**
  * Parser untuk berkas `version.json` sebagai sumber fallback informasi pembaruan rilis.
@@ -20,10 +20,7 @@ public object VersionJsonParser {
      *
      * Mengembalikan `null` jika JSON tidak valid atau ada field wajib yang kosong/tidak aman.
      */
-    public fun parse(
-        rawJson: String,
-        config: GitHubUpdateConfig,
-    ): ReleaseUpdateInfo? {
+    public fun parse(rawJson: String, config: GitHubUpdateConfig): ReleaseUpdateInfo? {
         if (rawJson.isBlank()) return null
         val json =
             try {
@@ -71,7 +68,7 @@ public object VersionJsonParser {
             apkName = apkName,
             apkDownloadUrl = apkDownloadUrl,
             apkSizeBytes = apkSizeBytes,
-            sha256SumsUrl = sha256SumsUrl,
+            sha256SumsUrl = sha256SumsUrl
         )
     }
 

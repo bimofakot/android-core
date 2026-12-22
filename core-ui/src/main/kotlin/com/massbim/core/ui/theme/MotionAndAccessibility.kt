@@ -28,14 +28,14 @@ public val LocalReduceMotion: ProvidableCompositionLocal<Boolean> =
 @Immutable
 public data class AccessibilityConfig(
     public val minTouchTarget: Dp = 48.dp,
-    public val highLegibility: Boolean = false,
+    public val highLegibility: Boolean = false
 ) {
     public companion object {
         public val Standard: AccessibilityConfig = AccessibilityConfig()
         public val Comfortable: AccessibilityConfig =
             AccessibilityConfig(
                 minTouchTarget = 56.dp,
-                highLegibility = true,
+                highLegibility = true
             )
     }
 }
@@ -73,7 +73,7 @@ private fun readAnimatorScaleZero(context: Context): Boolean {
             Settings.Global.getFloat(
                 context.contentResolver,
                 Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
+                1f
             )
         }.getOrDefault(1f)
     return scale == 0f

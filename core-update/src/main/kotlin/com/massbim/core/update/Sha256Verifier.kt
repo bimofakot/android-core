@@ -44,10 +44,7 @@ public object Sha256Verifier {
      * @throws IOException jika [file] tidak ada atau gagal dibaca.
      */
     @Throws(IOException::class)
-    public fun verify(
-        file: File,
-        expectedSha256Hex: String,
-    ): Boolean {
+    public fun verify(file: File, expectedSha256Hex: String): Boolean {
         val normalizedExpected = expectedSha256Hex.trim().lowercase(Locale.ROOT)
         if (!sha256HexRegex.matches(normalizedExpected)) {
             return false
@@ -55,7 +52,7 @@ public object Sha256Verifier {
         val actualHex = computeSha256(file)
         return MessageDigest.isEqual(
             actualHex.toByteArray(Charsets.US_ASCII),
-            normalizedExpected.toByteArray(Charsets.US_ASCII),
+            normalizedExpected.toByteArray(Charsets.US_ASCII)
         )
     }
 }

@@ -26,7 +26,7 @@ public fun MassbimTheme(
     typography: Typography = Typography(),
     shapes: Shapes = MassbimShapes,
     accessibilityConfig: AccessibilityConfig = AccessibilityConfig.Standard,
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit
 ) {
     val isDark =
         when (themeMode) {
@@ -52,14 +52,14 @@ public fun MassbimTheme(
     CompositionLocalProvider(
         LocalReduceMotion provides reduceMotion,
         LocalAccessibilityConfig provides accessibilityConfig,
-        LocalMassbimSemanticColors provides semanticColors,
+        LocalMassbimSemanticColors provides semanticColors
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,
             shapes = shapes,
             motionScheme = motionScheme,
-            content = content,
+            content = content
         )
     }
 }

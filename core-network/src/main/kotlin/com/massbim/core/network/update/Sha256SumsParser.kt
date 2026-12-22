@@ -9,10 +9,7 @@ import java.util.Locale
 public object Sha256SumsParser {
     private val SHA256_LINE_REGEX = Regex("""^([0-9a-fA-F]{64})\s+\*?(.+)$""")
 
-    public fun parseExpectedHash(
-        sumsContent: String,
-        targetFileName: String,
-    ): String? {
+    public fun parseExpectedHash(sumsContent: String, targetFileName: String): String? {
         val normalizedTarget = targetFileName.trim().lowercase(Locale.ROOT)
         if (normalizedTarget.isEmpty() || sumsContent.isBlank()) {
             return null

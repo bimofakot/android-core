@@ -14,7 +14,7 @@ public class BugReportFormStateTest {
                 categories = listOf(BugReportCategoryOption(id = "bug", label = "Bug")),
                 selectedCategoryId = "bug",
                 message = "",
-                replyEmail = "",
+                replyEmail = ""
             )
 
         assertEquals(10, state.minWords)
@@ -38,14 +38,14 @@ public class BugReportFormStateTest {
             BugReportAttachmentItem(
                 id = "att-1",
                 displayName = "screen.png",
-                subtitle = "120 KB",
+                subtitle = "120 KB"
             )
         val initial =
             BugReportFormState(
                 categories = listOf(BugReportCategoryOption(id = "ui", label = "UI")),
                 selectedCategoryId = "ui",
                 message = "Sample message",
-                replyEmail = "user@example.com",
+                replyEmail = "user@example.com"
             )
 
         val updated =
@@ -53,7 +53,7 @@ public class BugReportFormStateTest {
                 attachments = listOf(attachment),
                 isSubmitting = true,
                 cooldownRemainingSec = 30,
-                showEmailFallback = true,
+                showEmailFallback = true
             )
 
         assertTrue(initial.attachments.isEmpty())

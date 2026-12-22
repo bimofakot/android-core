@@ -19,7 +19,7 @@ public sealed interface UpdateCheckResult {
         public val release: ReleaseUpdateInfo,
         public val etag: String?,
         public val rawReleaseJson: String?,
-        public val fromFallback: Boolean = false,
+        public val fromFallback: Boolean = false
     ) : UpdateCheckResult
 
     /**
@@ -29,7 +29,7 @@ public sealed interface UpdateCheckResult {
         public val currentVersionName: String,
         public val etag: String?,
         public val rawReleaseJson: String?,
-        public val fromFallback: Boolean = false,
+        public val fromFallback: Boolean = false
     ) : UpdateCheckResult
 
     /**
@@ -40,18 +40,12 @@ public sealed interface UpdateCheckResult {
     /**
      * Rilis ditemukan tetapi aset APK atau berkas checksum belum lengkap.
      */
-    public data class IncompleteRelease(
-        public val versionTag: String,
-        public val reason: String,
-    ) : UpdateCheckResult
+    public data class IncompleteRelease(public val versionTag: String, public val reason: String) : UpdateCheckResult
 
     /**
      * Pemeriksaan pembaruan gagal karena jaringan, HTTP, atau respons tidak valid.
      */
-    public data class Failed(
-        public val reason: UpdateCheckErrorReason,
-        public val message: String,
-    ) : UpdateCheckResult
+    public data class Failed(public val reason: UpdateCheckErrorReason, public val message: String) : UpdateCheckResult
 }
 
 /**
@@ -66,20 +60,19 @@ public object UpdateChecker {
         config: GitHubUpdateConfig,
         cachedEtag: String? = null,
         cachedReleaseJson: String? = null,
-        enableVersionJsonFallback: Boolean = true,
-    ): UpdateCheckResult =
-        checkInternal(
-            config = config,
-            cachedEtag = cachedEtag,
-            cachedReleaseJson = cachedReleaseJson,
-            enableVersionJsonFallback = enableVersionJsonFallback,
-            fetchLatestRelease = { cfg, etag, rawJson ->
-                GitHubUpdateClient.checkLatestRelease(cfg, etag, rawJson)
-            },
-            fetchVersionJson = { cfg, url ->
-                GitHubUpdateClient.downloadText(cfg, url).getOrThrow()
-            },
-        )
+        enableVersionJsonFallback: Boolean = true
+    ): UpdateCheckResult = checkInternal(
+        config = config,
+        cachedEtag = cachedEtag,
+        cachedReleaseJson = cachedReleaseJson,
+        enableVersionJsonFallback = enableVersionJsonFallback,
+        fetchLatestRelease = { cfg, etag, rawJson ->
+            GitHubUpdateClient.checkLatestRelease(cfg, etag, rawJson)
+        },
+        fetchVersionJson = { cfg, url ->
+            GitHubUpdateClient.downloadText(cfg, url).getOrThrow()
+        }
+    )
 
     internal suspend fun checkInternal(
         config: GitHubUpdateConfig,
@@ -89,9 +82,9 @@ public object UpdateChecker {
         fetchLatestRelease: suspend (
             GitHubUpdateConfig,
             String?,
-            String?,
+            String?
         ) -> GitHubReleaseCheckResult,
-        fetchVersionJson: suspend (GitHubUpdateConfig, String) -> String,
+        fetchVersionJson: suspend (GitHubUpdateConfig, String) -> String
     ): UpdateCheckResult {
         val primaryResult = fetchLatestRelease(config, cachedEtag, cachedReleaseJson)
         return when (primaryResult) {
@@ -101,7 +94,7 @@ public object UpdateChecker {
                     currentVersionName = config.currentVersionName,
                     etag = primaryResult.etag,
                     rawReleaseJson = primaryResult.rawJson,
-                    fromFallback = false,
+                    fromFallback = false
                 )
 
             is GitHubReleaseCheckResult.NotModified -> UpdateCheckResult.NotModified
@@ -111,12 +104,12 @@ public object UpdateChecker {
                     tryFallback(config, fetchVersionJson)
                         ?: UpdateCheckResult.IncompleteRelease(
                             versionTag = "",
-                            reason = primaryResult.message,
+                            reason = primaryResult.message
                         )
                 } else {
                     UpdateCheckResult.IncompleteRelease(
                         versionTag = "",
-                        reason = primaryResult.message,
+                        reason = primaryResult.message
                     )
                 }
             }
@@ -126,12 +119,12 @@ public object UpdateChecker {
                     tryFallback(config, fetchVersionJson)
                         ?: UpdateCheckResult.Failed(
                             reason = primaryResult.reason,
-                            message = primaryResult.message,
+                            message = primaryResult.message
                         )
                 } else {
                     UpdateCheckResult.Failed(
                         reason = primaryResult.reason,
-                        message = primaryResult.message,
+                        message = primaryResult.message
                     )
                 }
             }
@@ -140,7 +133,7 @@ public object UpdateChecker {
 
     private suspend fun tryFallback(
         config: GitHubUpdateConfig,
-        fetchVersionJson: suspend (GitHubUpdateConfig, String) -> String,
+        fetchVersionJson: suspend (GitHubUpdateConfig, String) -> String
     ): UpdateCheckResult? {
         val rawFallbackJson =
             try {
@@ -157,7 +150,7 @@ public object UpdateChecker {
             currentVersionName = config.currentVersionName,
             etag = null,
             rawReleaseJson = rawFallbackJson,
-            fromFallback = true,
+            fromFallback = true
         )
     }
 
@@ -166,21 +159,20 @@ public object UpdateChecker {
         currentVersionName: String,
         etag: String?,
         rawReleaseJson: String?,
-        fromFallback: Boolean,
-    ): UpdateCheckResult =
-        if (SemVerComparator.isNewerVersion(release.versionTag, currentVersionName)) {
-            UpdateCheckResult.UpdateAvailable(
-                release = release,
-                etag = etag,
-                rawReleaseJson = rawReleaseJson,
-                fromFallback = fromFallback,
-            )
-        } else {
-            UpdateCheckResult.UpToDate(
-                currentVersionName = currentVersionName,
-                etag = etag,
-                rawReleaseJson = rawReleaseJson,
-                fromFallback = fromFallback,
-            )
-        }
+        fromFallback: Boolean
+    ): UpdateCheckResult = if (SemVerComparator.isNewerVersion(release.versionTag, currentVersionName)) {
+        UpdateCheckResult.UpdateAvailable(
+            release = release,
+            etag = etag,
+            rawReleaseJson = rawReleaseJson,
+            fromFallback = fromFallback
+        )
+    } else {
+        UpdateCheckResult.UpToDate(
+            currentVersionName = currentVersionName,
+            etag = etag,
+            rawReleaseJson = rawReleaseJson,
+            fromFallback = fromFallback
+        )
+    }
 }

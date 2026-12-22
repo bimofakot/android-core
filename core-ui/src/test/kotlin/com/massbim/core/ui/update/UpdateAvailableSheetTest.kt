@@ -22,7 +22,7 @@ class UpdateAvailableSheetTest {
         UpdatePromptState.Available(
             versionTag = "0.5.0",
             changelog = "Catatan rilis v0.5.0",
-            formattedSize = "12.5 MB",
+            formattedSize = "12.5 MB"
         )
 
     @Test
@@ -38,7 +38,7 @@ class UpdateAvailableSheetTest {
                     onCancelDownloadClick = {},
                     onOpenPermissionSettingsClick = {},
                     onInstallClick = {},
-                    onRetryClick = {},
+                    onRetryClick = {}
                 )
             }
         }
@@ -65,7 +65,7 @@ class UpdateAvailableSheetTest {
                     onCancelDownloadClick = {},
                     onOpenPermissionSettingsClick = {},
                     onInstallClick = {},
-                    onRetryClick = {},
+                    onRetryClick = {}
                 )
             }
         }
@@ -93,7 +93,7 @@ class UpdateAvailableSheetTest {
                     onCancelDownloadClick = {},
                     onOpenPermissionSettingsClick = {},
                     onInstallClick = { installClicked = true },
-                    onRetryClick = {},
+                    onRetryClick = {}
                 )
             }
         }

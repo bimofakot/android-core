@@ -11,10 +11,7 @@ import androidx.core.content.IntentCompat
  * dan meneruskannya ke [ApkInstaller.installResults].
  */
 public class UpdateInstallReceiver : BroadcastReceiver() {
-    override fun onReceive(
-        context: Context?,
-        intent: Intent?,
-    ) {
+    override fun onReceive(context: Context?, intent: Intent?) {
         if (intent == null || intent.action != ApkInstaller.ACTION_INSTALL_RESULT) {
             return
         }
@@ -30,18 +27,18 @@ public class UpdateInstallReceiver : BroadcastReceiver() {
                         IntentCompat.getParcelableExtra(
                             intent,
                             Intent.EXTRA_INTENT,
-                            Intent::class.java,
+                            Intent::class.java
                         )
                     if (confirmIntent != null) {
                         UpdateInstallResult.PendingUserAction(
                             sessionId = sessionId,
-                            confirmIntent = confirmIntent,
+                            confirmIntent = confirmIntent
                         )
                     } else {
                         UpdateInstallResult.Failure(
                             sessionId = sessionId,
                             status = status,
-                            message = message ?: "Intent konfirmasi instalasi tidak tersedia.",
+                            message = message ?: "Intent konfirmasi instalasi tidak tersedia."
                         )
                     }
                 }
@@ -54,7 +51,7 @@ public class UpdateInstallReceiver : BroadcastReceiver() {
                     UpdateInstallResult.Failure(
                         sessionId = sessionId,
                         status = status,
-                        message = message,
+                        message = message
                     )
                 }
             }
