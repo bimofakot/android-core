@@ -2,9 +2,9 @@
 
 Dokumen ini memetakan arah pengembangan **`android-core`** (100% Kotlin & Jetpack Compose Material 3, lisensi MIT) untuk ekosistem aplikasi Massbim Dev: `mass-print`, `mass-void`, `mass-pdf`, `AdHunter` (*offline-only*), serta proyek baru (termasuk rencana launcher).
 
-Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver.org/) dengan strategi **dual publish**: **JitPack** sebagai jalur utama tanpa token untuk repositori publik (`com.github.bimofakot.android-core:<modul>:vX.Y.Z`) dan **GitHub Packages (Maven)** sebagai arsip sekunder melalui GitHub Actions (`GITHUB_TOKEN`).
+Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver.org/) dengan strategi **dual publish**: **JitPack** sebagai jalur utama tanpa token untuk repositori publik (`com.github.bimofakot.android-core:<modul>:vX.Y.Z`) dan **GitHub Packages (Maven)** sebagai arsip sekunder melalui GitHub Actions (`GITHUB_TOKEN`, `--no-parallel`). Repo konsumen wajib menyertakan filter `includeGroup("com.github.bimofakot")` dan `includeGroup("com.github.bimofakot.android-core")`.
 
-**Standar Toolchain Acuan:** Gradle `9.9.4` · AGP `9.5.3` (Built-in Kotlin) · Kotlin `2.5.0` (`explicitApi()`) · Compose BOM `2026.12.00` · Coroutines `1.11.0` · `minSdk 26` · `targetSdk 37` · `compileSdk 37` (`minorApiLevel = 2`) · JDK `17`
+**Standar Toolchain Acuan:** Gradle `9.9.4` · AGP `9.5.3` (Built-in Kotlin) · Kotlin `2.5.0` (`explicitApi()`) · Compose BOM `2026.12.00` · Coroutines `1.11.0` · `minSdk 26` · `targetSdk 37` · `compileSdk 37` (`minorApiLevel = 2`) · JDK `17` *(sebagian CI konsumen memakai JDK 21 untuk Job Summary)*
 
 ---
 
@@ -16,116 +16,102 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 | **`v0.4.2`** | Selesai | Hardening keamanan dasar, kualitas CI (`ktlint` + `detekt`), dan baseline Detekt awal. |
 | **`v0.4.3`** | Selesai | Pembersihan 55 temuan Detekt hingga 0, 14 unit test JVM `:core-ui`, audit `consumer-rules.pro`, dan kerapian `sample/`. |
 | **`v0.4.4`** | Selesai | Refactor API publik (`BugReportRepository`, error terstruktur `:core-network`, locale `LocaleFormatters`), kontrak `versionTag`, & Compose UI test `:core-ui`. |
-| **`v0.5.0`** | Selesai | Modul baru `:core-update` (*UI-agnostic*) untuk siklus *self-update* APK. |
-| **`v0.6.0`** | Terencana | Pilot integrasi nyata ke 1 aplikasi (`v0.6.x`), lalu migrasi ke seluruh ekosistem. |
-| **`v1.0.0`** | Target Stabil | Penguncian kontrak API (`abiValidation`), dokumentasi publik, dan standar integrasi lintas repo. |
+| **`v0.5.0`** | Selesai | Modul baru `:core-update` (*UI-agnostic*) + rollout selesai ke 4 aplikasi ekosistem (Fase 0–4). |
+| **`v0.5.1`** | Selesai | Hardening keamanan & konsistensi (`ApkVerifier`, `SafeApkDownloader`, `GitHubUpdateClient`, `ApkInstaller`) sesuai ADR-01, ADR-02, ADR-04, dan ADR-05. |
+| **`v0.6.x`** | Aktif Berikutnya | Upgrade ke-4 aplikasi konsumen dari `v0.5.0` → `v0.5.1`, perapian teknis lintas repo, & validasi perangkat fisik API 33–37. |
+| **`v0.7.0 – v0.9.0`** | Terencana (Opsional) | Evaluasi *shared convention plugin*, `:core-settings`, `detekt 2.0` GA, dukungan `abiValidation` (ADR-03), dan *distribution flavor* (sideload vs Google Play). |
+| **`v1.0.0`** | Target Stabil | Penguncian kontrak API (`abiValidation` / Metalava), KDoc 100%, stabilitas 4 app, dan evaluasi publikasi ke **Maven Central** (Sonatype Central Publishing Portal). |
 
 ---
 
-## Riwayat Rilis Singkat (`v0.1.0 – v0.4.1`)
+## Prinsip Modul & *Hard Constraints*
 
-- **`v0.1.0 – v0.4.0` (Selesai):**
-  - `:core-common` (*offline-only*, aman untuk `AdHunter`): `CrashRecoveryManager`, `suspendRunCatching`, `FileSafeguards`, dan `LocaleFormatters`.
-  - `:core-network` (*online-only*, murni `HttpURLConnection` & `org.json.JSONObject` tanpa OkHttp/Retrofit/`kotlinx.serialization`): `BugReportRepository`, `CloudflareWorkerBugReportTransport`, `SemVerComparator`, `Sha256SumsParser`, dan `GitHubUpdateClient`.
-  - `:core-ui` (Compose Material 3, bilingual `values/` & `values-en/`, `resourcePrefix = "massbim_"`): `MassbimTheme`, `ThemeMode`, komponen state, `UpdateAvailableSheet`, `CrashReportDialog`, `ChangelogTimeline`, `ChangelogGreetingDialog`, dan `BugReportForm`.
-  - `:sample` (aplikasi uji internal & verifikasi R8), CI dasar, dan Dependabot.
-- **`v0.4.1` (Selesai — Hijau di JitPack & GitHub Packages):**
-  - Menambahkan `maven-publish` dan `singleVariant("release")` di `:core-network`.
-  - Mengubah dependensi `:core-ui` ke `api(project(":core-common"))` (karena mengekspos `CrashRecoveryReport`).
-  - Menangkap `IllegalArgumentException` dari validasi HTTPS di `BugReportRepository.submitReport`.
-  - Memusatkan `group` & `version` di root `build.gradle.kts`, menyeragamkan `compileSdk 37` (`minorApiLevel = 2`), menyiapkan `.github/workflows/publish-packages.yml`, serta menyinkronkan `README.md`, `CHANGELOG.md` (termasuk `0.4.0`), dan `RELEASING.md`.
+`android-core` bersifat **modular & *opt-in*** — aplikasi hanya memanggil modul yang benar-benar dibutuhkan:
 
----
+- **`:core-common`** (*offline-only*, aman untuk `AdHunter`): `CrashRecoveryManager`, `suspendRunCatching`, `FileSafeguards`, dan `LocaleFormatters`.
+- **`:core-network`** (*online-only*, murni `HttpURLConnection` & `org.json.JSONObject` tanpa OkHttp/Retrofit/`kotlinx.serialization`): `BugReportRepository`, `CloudflareWorkerBugReportTransport`, `SemVerComparator`, `Sha256SumsParser`, dan `GitHubUpdateClient`.
+- **`:core-ui`** (Compose Material 3, *stateless*, bilingual `values/` & `values-en/`, `resourcePrefix = "massbim_"`, `api(project(":core-common"))`).
+- **`:core-update`** (*UI-agnostic*, `api(project(":core-network"))`, `implementation(project(":core-common"))`, tanpa `:core-ui` dan tanpa `WorkManager` — menyediakan `suspend` API siap panggil dari `CoroutineWorker`).
+- **`:sample`** (smoke test & uji R8 `assembleDebug` / `assembleRelease`).
 
-## `v0.4.2` — Hardening, Kualitas CI & Penyelesaian Detekt
-
-**Status saat ini:** Selesai — CI hijau dan seluruh 55 temuan Detekt pada baseline awal telah dibersihkan hingga 0 pada `v0.4.3`.
-
-**Cakupan perubahan:**
-- Mengaktifkan `detekt` dan `ktlint` di seluruh subproject serta `.github/workflows/ci.yml`, dan menghubungkan `:core-ui` ke `:sample` (uji R8).
-- **`:core-common`:** menyimpan crash log di `noBackupFilesDir`, memperluas sanitasi `/storage/...`, `content://`, dan pesan *cause* di `CrashRecoveryManager`; menambahkan `sanitizeFileName`, `resolveInside` (proteksi *path traversal*), dan memperjelas nilai balik `safeDelete` di `FileSafeguards`.
-- **`:core-network`:** kompresi gambar `RGB_565`, `instanceFollowRedirects = false` untuk request POST, batas payload JSON 2 MB, dan `fileProviderAuthority` opsional di `BugReportRepository`; fallback `version.json` saat HTTP 403/429, *allowlist* host HTTPS (`github.com`, `*.githubusercontent.com`), serta batas ukuran unduhan di `GitHubUpdateClient`; dukungan perbandingan pre-release SemVer 2.0 (`-alpha`, `-beta`, `-rc`) di `SemVerComparator`.
-
-**Checklist penyelesaian `v0.4.2`:**
-- [x] `ktlintCheck` lolos di CI (commit `e8c0584`).
-- [x] Menambahkan *Detekt baseline* sementara untuk 55 temuan lama di 4 file `:core-network` (tanpa membungkam temuan baru):
-  - `BugReportRepository.kt` (`MagicNumber`, `LongMethod`, `CyclomaticComplexMethod`, `ReturnCount`, `MaxLineLength`)
-  - `GitHubUpdateClient.kt` (`MaxLineLength`, `CyclomaticComplexMethod`, `LongMethod`, `MagicNumber`, `TooGenericExceptionCaught`, `ReturnCount`, `ComplexCondition`, `LoopWithTooManyJumpStatements`)
-  - `SemVerComparator.kt` (`CyclomaticComplexMethod`, `ReturnCount`, `StringShouldBeRawString`)
-  - `Sha256SumsParser.kt` (`ReturnCount`, `LoopWithTooManyJumpStatements`)
-- [x] Memastikan seluruh task CI di `main` hijau (`ktlintCheck`, `detekt`, unit test, `:sample:assembleDebug`, `:sample:assembleRelease`).
-- [x] Memperbarui dokumentasi rilis, menerbitkan GitHub Release `v0.4.2`, dan memverifikasi build hijau di JitPack serta GitHub Packages.
+**Larangan Keras:**
+- `AdHunter` wajib tetap **100% *offline-only*** (`0 INTERNET`, `0 REQUEST_INSTALL_PACKAGES`; hanya `:core-common`, opsional `:core-ui`).
+- Tanpa `-repackageclasses` di `consumer-rules.pro` (ditolak AGP 9).
+- Tanpa `.github/workflows/release.yml` di `android-core` (rilis tag manual via `RELEASING.md`).
+- Tanpa menimpa tag rilis lama, tanpa *backfill* `v0.1.0–v0.4.0` ke GitHub Packages, dan tanpa *hardcode* token/PAT.
 
 ---
 
-## `v0.4.3` — Pembersihan Detekt, Unit Test `:core-ui` & Audit Rilis
+## Ringkasan Keputusan Arsitektur (ADR)
 
-Menyelesaikan temuan audit dan utang teknis **tanpa mengubah kontrak API publik**:
-
-- [x] Membersihkan seluruh 55 temuan Detekt hingga 0 item di 4 file baseline `:core-network`:
-  1. `Sha256SumsParser.kt` & `SemVerComparator.kt`
-  2. `GitHubUpdateClient.kt` (pecah helper parsing/unduhan, ganti tangkapan *exception* generik, hilangkan *magic number*)
-  3. `BugReportRepository.kt` (ekstrak konstanta batas ukuran/HTTP/cooldown, pisahkan validasi dan kompresi)
-- [x] Menambahkan 14 unit test JVM untuk `:core-ui`.
-- [x] Mengaudit `consumer-rules.pro` di seluruh modul (bebas opsi global seperti `-repackageclasses`).
-- [x] Mengonfirmasi kerapian penamaan folder `sample/` (`com/massbim/sample/`).
+| ADR | Status | Keputusan Inti |
+| :--- | :--- | :--- |
+| **ADR-01** | Selesai (`v0.5.1`) | Tidak mendeklarasikan `UPDATE_PACKAGES_WITHOUT_USER_ACTION` di manifest `:core-update` (*opt-in* di app konsumen). KDoc `ApkInstaller.installApk()` & `installResults` (`SharedFlow(replay = 0)`) diperjelas. |
+| **ADR-02** | Selesai (`v0.5.1`) | `ApkVerifier` mempertahankan `GET_SIGNING_CERTIFICATES or GET_SIGNATURES` (API 28+) dan membedakan `hasMultipleSigners()` (cocok penuh multi-signer vs rotasi kunci v3 `signingCertificateHistory`; mencegah *downgrade* multi→single). |
+| **ADR-03** | Ditunda | Tunda `kotlin { abiValidation { ... } }` hingga AGP 9.x Built-in Kotlin mendukung upstream (`KT-83410`, Issue `#470109449`, BCV `#312`). Evaluasi ulang atau pakai alternatif (Metalava) menjelang `v1.0.0`. |
+| **ADR-04** | Selesai (`v0.5.1`) | `GitHubUpdateClient` memakai `instanceFollowRedirects = false` dan memvalidasi redirect manual maks 5 hop (HTTPS + *allowlist* host GitHub) di setiap hop. |
+| **ADR-05** | Selesai (`v0.5.1`) | `GitHubUpdateClient.parseVersionJsonFallback()` disatukan ke skema kanonik 8 field yang sama dengan `VersionJsonParser` (`:core-update`) sambil mempertahankan alias fallback lama. |
 
 ---
 
-## `v0.4.4` — Refactor API Publik & Compose UI Test
+## Alur Kerja Hybrid & Standar Kualitas Ekosistem
 
-Seluruh item refactor API publik, kontrak KDoc `versionTag` (tanpa prefix `v`), dan Compose UI test `:core-ui` telah selesai:
-
-- [x] Memisahkan tanggung jawab di `BugReportRepository` (jaringan, kompresi gambar, dan pembuatan intent email).
-- [x] Mengembalikan tipe error terstruktur dari `:core-network` agar UI dapat memetakan pesan sesuai bahasa (ID/EN).
-- [x] Menambahkan fleksibilitas dukungan locale di luar `id-ID` pada `LocaleFormatters`.
-- [x] Menambahkan Compose UI test untuk `:core-ui` (Robolectric di JVM, tanpa emulator).
-
----
-
-## `v0.5.0` — Modul Baru `:core-update` (*UI-Agnostic*)
-
-Menyatukan siklus *self-update* APK ke dalam modul khusus (`online` + API sistem Android, hanya bergantung pada `:core-network` dan `:core-common`, tanpa `:core-ui` dan tanpa `WorkManager` — menyediakan `suspend` API yang siap dipanggil dari `CoroutineWorker` aplikasi):
-
-- [x] Pengecekan versi via GitHub REST API, `ETag`, dan skema kanonik `version.json` + alias fallback (`VersionJsonParser`, `UpdateChecker`).
-- [x] `Sha256Verifier` berbasis `MessageDigest` (melengkapi `Sha256SumsParser`).
-- [x] Verifikasi *package name*, `versionCode`, dan sertifikat penandatangan APK sebelum pemasangan (`ApkVerifier`).
-- [x] Pola unduh aman ke file sementara `.part`, lalu *rename* setelah lolos verifikasi (`SafeApkDownloader`).
-- [x] Integrasi `PackageInstaller` session dan `BroadcastReceiver` (`ApkInstaller`, `UpdateInstallReceiver`) *(catatan Android 11: dialog konfirmasi pemasangan sistem tetap muncul pada setiap pembaruan)*.
-- [x] Kelengkapan `consumer-rules.pro` untuk `:core-update`.
-- [x] Contoh pemetaan `ReleaseUpdateInfo` → `UpdatePromptState.Available` di `:sample` (`UpdatePromptMapper`) yang menormalisasi `versionTag` (tanpa prefix `v`) dengan `SemVerComparator.normalizeVersionTag`, sesuai kontrak KDoc `UpdatePromptState.versionTag`.
+- **CI-First (PC RAM 8 GB):** Gunakan GitHub Actions sebagai runner utama untuk `ktlintCheck`, `detekt`, unit test, dan build R8. Log lokal disimpan di `D:\Android-App\temp\<nama-repo>\`.
+- **Strategi Git Solo Dev (Badge `Verified`):** Selalu commit lokal dengan `git commit -S` pada branch fitur, lalu merge di GitHub Web dengan **`Create a merge commit`**.
+- **Penggunaan Google AI Studio (Opsional):** Hanya sebagai alat bantu *prototyping* / edit kode cepat — **bukan** sumber validasi akhir. Validasi nyata wajib lewat **GitHub Release & uji langsung di perangkat fisik**. Untuk menjaga badge `Verified` dan mencegah artefak internal masuk ke `main`: **Export ZIP → ekstrak → hapus `.aistudio/` & *managed signingConfig* → commit per konteks dengan `git commit -S` ke branch baru → PR**.
+- **Standar Android 17 (API 37) & UX Lintas App:**
+  - Kepatuhan **Certificate Transparency (CT)** default, izin `ACCESS_LOCAL_NETWORK`, native libs `.so` *read-only*, dan adaptasi layar besar (`sw >= 600dp`, tanpa mengandalkan *opt-out* orientasi).
+  - Edge-to-edge + `WindowInsets`, *reduce motion*, *predictive back*, target sentuh minimal `48.dp`, *contextual permission rationale*, dan *tabular numerals* (`tnum`) untuk angka dinamis.
 
 ---
 
-## `v0.6.0` — Pilot Integrasi Ekosistem Massbim Dev
+## Riwayat Rilis (`v0.1.0 – v0.5.1`)
 
-Integrasi nyata dilakukan **sebelum** mengunci API di `v1.0.0`. Pada tahap ini, aplikasi konsumen juga dimigrasikan dari koordinat lama (`com.github.bimofakot:android-core:v0.1.0`) ke koordinat multi-modul (`com.github.bimofakot.android-core:<modul>:vX.Y.Z`).
-
-- [ ] **Tahap 1 — Pilot (1 Aplikasi):** Integrasikan ke satu aplikasi terlebih dahulu (`mass-print` atau rencana launcher baru). Catat dan selesaikan seluruh gesekan API, tema, dan alur pada rilis `v0.6.x`.
-- [ ] **Tahap 2 — Migrasi Penuh:** Terapkan ke seluruh aplikasi ekosistem:
-  - `mass-void`
-  - `mass-pdf`
-  - `AdHunter` *(tetap offline-only: hanya memakai `:core-common` dan/atau `:core-ui`, tanpa `:core-network` maupun `:core-update`)*
-
----
-
-## `v1.0.0` — Stabilisasi API & `abiValidation`
-
-Dirilis setelah seluruh aplikasi ekosistem berjalan stabil tanpa perubahan besar pada kontrak API:
-
-- [ ] Mengaktifkan `abiValidation` (`.api` check bawaan Kotlin `2.5.0`) untuk menjaga stabilitas API publik lintas aplikasi.
-- [ ] Melengkapi KDoc pada seluruh API publik di semua modul.
-- [ ] Opsional: menambahkan Compose Preview Screenshot Testing.
-- [ ] Menyusun checklist dan template integrasi lintas repositori (termasuk evaluasi *convention plugins* dan *reusable workflow* GitHub Actions).
+- **`v0.1.0 – v0.4.1` (Selesai):** Fondasi `:core-common`, `:core-network`, `:core-ui`, `:sample`, `maven-publish`, `api(project(":core-common"))` di `:core-ui`, pemusatan `group`/`version`, serta *dual publish* (JitPack + GitHub Packages).
+- **`v0.4.2 – v0.4.3` (Selesai):** Aktivasi `ktlint`/`detekt`, hardening dasar, pembersihan 55 temuan Detekt hingga 0, 14 unit test JVM `:core-ui`, audit `consumer-rules.pro`, dan kerapian `sample/`.
+- **`v0.4.4` (Selesai):** Pemisahan tanggung jawab `BugReportRepository`, error terstruktur `:core-network`, fleksibilitas locale `LocaleFormatters`, kontrak KDoc `versionTag`, dan Compose UI test `:core-ui` (Robolectric).
+- **`v0.5.0` (Selesai):** Modul baru `:core-update` (`VersionJsonParser`, `UpdateChecker`, `Sha256Verifier`, `ApkVerifier`, `SafeApkDownloader`, `ApkInstaller`, `UpdateInstallReceiver`, `UpdatePromptMapper` di `:sample`) dan **rollout selesai ke 4 aplikasi konsumen**:
+  - `mass-void` — Fase 1 ✅ (`core-common` + `core-update:v0.5.0`)
+  - `mass-print` — Fase 2 ✅ (`core-common` + `core-update:v0.5.0`, `version.json` 8 field)
+  - `mass-pdf` — Fase 3 ✅ (`core-common:v0.5.0`, `version.properties`, `version.json` 8 field)
+  - `AdHunter` — Fase 4 ✅ (**100% *offline-only***, `core-common:v0.5.0`, tanpa `version.json`)
+- **`v0.5.1` (Selesai — PR #5, JitPack, GitHub Packages & SonarQube Hijau):**
+  - Hardening `GitHubUpdateClient` (ADR-04/05), `SafeApkDownloader` + `SafeApkDownloaderTest` (`FileSafeguards.resolveInside`, validasi `"."`/blank/`\u0000`, `deleteQuietly`, persempit `catch`), `ApkVerifier` (ADR-02 + lolos Detekt `ReturnCount`), dan KDoc `ApkInstaller` (ADR-01 + `SharedFlow(replay = 0)`).
+  - Bump versi `0.5.1` di root `build.gradle.kts` & `sample/build.gradle.kts` (+ kenaikan `versionCode`), `CHANGELOG.md`, dan `.github/pull_request_template.md`.
+  - Pembaruan `.github/workflows/ci.yml`: `paths-ignore` (`**/*.md`, `docs/**`), label `detekt` `0 baseline`, tips `@dependabot rebase`, dan blok `Warning Kompiler (Non-Mendesak)`.
 
 ---
 
-## Pasca-`v1.0.0` (Kandidat)
+## `v0.6.x` — Upgrade Ekosistem ke `v0.5.1` & Perapian Teknis
 
-- Evaluasi migrasi distribusi ke **Maven Central** sebagai alternatif publik tanpa token selain JitPack.
-- Kandidat modul tambahan:
-  - `:core-settings` — penyimpanan preferensi (DataStore) seperti `ThemeMode` dan bahasa.
-  - `:core-testing` — utilitas pengujian bersama lintas aplikasi.
+Seluruh 4 aplikasi konsumen sudah memakai `v0.5.0`; tahap `v0.6.x` berfokus pada kenaikan ke **`v0.5.1`**, perapian teknis, dan validasi perangkat fisik API 33–37:
+
+- [ ] **`mass-void`:** Upgrade ke `v0.5.1` dan verifikasi file `release.yml` / `version.json` terbaru.
+- [ ] **`mass-print`:** Upgrade ke `v0.5.1`, tinjau adopsi penuh `:core-update` (cek `.updater.InstallStatusReceiver` lokal), verifikasi `publishedAt`/`apkSizeBytes` otomatis di `release.yml`, dan pertimbangkan `version.properties`.
+- [ ] **`mass-pdf`:** Upgrade ke `v0.5.1` dan evaluasi penggantian updater internal Retrofit/OkHttp/Moshi dengan `:core-update`.
+- [ ] **`AdHunter`:** Upgrade khusus **`:core-common:v0.5.1`** (*tetap 100% offline-only*, tanpa `:core-network` maupun `:core-update`).
+- [ ] *(Minor `android-core`)* Verifikasi 2 warning kompiler non-mendesak di `SafeApkDownloader.kt` (`getOrThrow()` coerced to `Unit` dan cast `ApkVerificationResult` redundant).
+
+---
+
+## `v0.7.0 – v0.9.0` — Evolusi Arsitektur (Opsional)
+
+- [ ] Evaluasi *shared convention plugin* / *version catalog* terpusat lintas repo.
+- [ ] Evaluasi modul opsional **`:core-settings`** (DataStore untuk persistensi `ThemeMode.storageKey` dan bahasa).
+- [ ] Pantau rilis stabil `detekt 2.0` (ganti `2.0.0-alpha.8` bila sudah GA).
+- [ ] Pantau dukungan `abiValidation` di AGP 9.x Built-in Kotlin (ADR-03) atau evaluasi alternatif Metalava.
+- [ ] Evaluasi ***distribution flavor*** (GitHub *sideload* vs Google Play tanpa `:core-update` / `REQUEST_INSTALL_PACKAGES`).
+- [ ] Evaluasi pembersihan `@OptIn(ExperimentalMaterial3ExpressiveApi::class)` seiring rilis stabil Material 3 Expressive (`1.5.0`).
+
+---
+
+## `v1.0.0` — Rilis Stabil Publik
+
+- [ ] Aktifkan ABI / *public API compatibility check* (*blocking*) sesuai tooling yang mendukung AGP 9+.
+- [ ] Lengkapi KDoc publik 100% di seluruh 4 modul (`:core-common`, `:core-network`, `:core-ui`, `:core-update`).
+- [ ] Pastikan ke-4 aplikasi konsumen berjalan stabil pada `android-core:v1.0.0` (sesuai batasan *offline-only* `AdHunter`).
+- [ ] Opsional: tambahkan Compose Preview Screenshot Testing.
+- [ ] Finalisasi panduan integrasi/migrasi & evaluasi publikasi ke **Maven Central** melalui **Sonatype Central Publishing Portal** (menggantikan OSSRH; JitPack tetap didukung sebagai kanal alternatif).
 
 ---
 
@@ -134,3 +120,4 @@ Dirilis setelah seluruh aplikasi ekosistem berjalan stabil tanpa perubahan besar
 - Panduan instalasi & daftar modul: [`README.md`](../README.md)
 - Riwayat perubahan: [`CHANGELOG.md`](../CHANGELOG.md)
 - Prosedur & checklist rilis: [`RELEASING.md`](../RELEASING.md)
+- Konstitusi agen AI: [`AGENTS.md`](../AGENTS.md)
