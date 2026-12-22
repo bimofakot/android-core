@@ -80,6 +80,11 @@ public object ApkInstaller {
 
     /**
      * Aliran hasil instalasi APK yang dikirim oleh [UpdateInstallReceiver].
+     *
+     * Menggunakan `SharedFlow(replay = 0)` sehingga event tidak disimpan untuk subscriber baru
+     * dan dapat hilang apabila proses aplikasi mengalami *process death* sebelum broadcast sistem tiba.
+     * Aplikasi konsumen disarankan tetap menangani jalur fallback [UpdateInstallResult.PendingUserAction]
+     * serta memperbarui status versi saat aplikasi kembali dibuka.
      */
     public val installResults: SharedFlow<UpdateInstallResult> = _installResults.asSharedFlow()
 
@@ -104,8 +109,14 @@ public object ApkInstaller {
      * Memulai sesi instalasi APK menggunakan [PackageInstaller].
      *
      * Pada Android 12 (API 31) ke atas, sesi dikonfigurasi dengan
-     * [PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED]. Pada Android 11 (API 30)
-     * ke bawah, dialog konfirmasi sistem tetap akan muncul.
+     * [PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED]. Library ini sengaja tidak
+     * mendeklarasikan izin `android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION` agar bersifat
+     * *opt-in* di manifest aplikasi konsumen (prinsip *least privilege*).
+     *
+     * Tanpa izin opt-in tersebut — atau selama izin `REQUEST_INSTALL_PACKAGES` belum aktif,
+     * maupun pada Android 11 (API 30) ke bawah — sistem tetap akan menampilkan dialog konfirmasi
+     * melalui [PackageInstaller.STATUS_PENDING_USER_ACTION] yang diteruskan sebagai
+     * [UpdateInstallResult.PendingUserAction]. Jalur fallback ini wajib selalu ditangani.
      */
     public fun installApk(context: Context, apkFile: File): InstallSessionStartResult {
         if (!canRequestPackageInstalls(context)) {
@@ -170,7 +181,7 @@ public object ApkInstaller {
         cause: Throwable
     ): InstallSessionStartResult.Failed {
         if (sessionId != -1) {
-            runCatching { packageInstaller.abandonSession(sessionId) }
+            runCatching { packageInstaller.abandonSession(sessionId) }.getOrNull()
         }
         return InstallSessionStartResult.Failed(
             message = cause.message ?: "Gagal memulai sesi instalasi APK.",
