@@ -186,6 +186,70 @@ class ApkVerifierTest {
         assertEquals(1, valid.signingCertSha256.size)
     }
 
+    @Test
+    fun `isSigningCertTrusted supports v3 key rotation when single signer`() {
+        val installed =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("oldCertHash"),
+                hasMultipleSigners = false
+            )
+        val candidate =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("oldCertHash", "newCertHash"),
+                hasMultipleSigners = false
+            )
+
+        assertTrue(ApkVerifier.isSigningCertTrusted(installed, candidate))
+    }
+
+    @Test
+    fun `isSigningCertTrusted accepts multi-signer only when all signers match exactly`() {
+        val installed =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA", "certB"),
+                hasMultipleSigners = true
+            )
+        val candidateSameSet =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certB", "certA"),
+                hasMultipleSigners = true
+            )
+
+        assertTrue(ApkVerifier.isSigningCertTrusted(installed, candidateSameSet))
+    }
+
+    @Test
+    fun `isSigningCertTrusted rejects multi-signer with partial overlap`() {
+        val installed =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA", "certB"),
+                hasMultipleSigners = true
+            )
+        val candidatePartial =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA", "certC"),
+                hasMultipleSigners = true
+            )
+
+        assertTrue(!ApkVerifier.isSigningCertTrusted(installed, candidatePartial))
+    }
+
+    @Test
+    fun `isSigningCertTrusted rejects downgrade from multi-signer to single-signer`() {
+        val installed =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA", "certB"),
+                hasMultipleSigners = true
+            )
+        val candidateSingle =
+            ApkVerifier.SigningCertInfo(
+                certs = setOf("certA"),
+                hasMultipleSigners = false
+            )
+
+        assertTrue(!ApkVerifier.isSigningCertTrusted(installed, candidateSingle))
+    }
+
     @Suppress("DEPRECATION")
     private fun createPackageInfo(
         packageName: String,
