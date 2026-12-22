@@ -182,6 +182,33 @@ public class SafeApkDownloaderTest {
     }
 
     @Test
+    public fun `downloadAndVerify menolak nama file titik blank atau null byte`(): Unit = runBlocking {
+        val destDir = tempFolder.newFolder("updates-bad-names")
+        val invalidNames = listOf(".", "   ", "app\u0000.apk", "sub/app.apk", "sub\\app.apk")
+
+        for (badName in invalidNames) {
+            val result =
+                SafeApkDownloader.downloadAndVerifyInternal(
+                    context = context,
+                    config = config,
+                    release = sampleRelease(apkName = badName),
+                    destinationDir = destDir,
+                    allowSameVersion = false,
+                    onProgressPercent = null,
+                    downloadChecksumText = { _, _ -> error("Tidak boleh dipanggil untuk '$badName'") },
+                    downloadApkFile = { _, _, _, _, _ -> error("Tidak boleh dipanggil untuk '$badName'") },
+                    verifyApkFile = { _, _, _ -> error("Tidak boleh dipanggil untuk '$badName'") }
+                )
+
+            assertTrue(result is SafeDownloadResult.DownloadFailed)
+            assertEquals(
+                UpdateDownloadErrorReason.INVALID_RESPONSE,
+                (result as SafeDownloadResult.DownloadFailed).reason
+            )
+        }
+    }
+
+    @Test
     public fun `cleanupDirectory menghapus semua berkas kecuali keepFileName`() {
         val dir = tempFolder.newFolder("cleanup-dir")
         val keepFile = File(dir, "keep.apk").apply { writeText("keep") }

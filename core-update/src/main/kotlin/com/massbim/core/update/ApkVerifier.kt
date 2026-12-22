@@ -164,33 +164,41 @@ public object ApkVerifier {
 
     @Suppress("DEPRECATION")
     private fun extractSigningCertInfo(packageInfo: PackageInfo): SigningCertInfo {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = packageInfo.signingInfo
-            if (signingInfo != null) {
-                val hasMultiple = signingInfo.hasMultipleSigners()
-                val rawSigners =
-                    if (hasMultiple) {
-                        signingInfo.apkContentsSigners
-                    } else {
-                        signingInfo.signingCertificateHistory?.takeIf { it.isNotEmpty() }
-                            ?: signingInfo.apkContentsSigners
+        val modernResult =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val signingInfo = packageInfo.signingInfo
+                if (signingInfo != null) {
+                    val hasMultiple = signingInfo.hasMultipleSigners()
+                    val rawSigners =
+                        if (hasMultiple) {
+                            signingInfo.apkContentsSigners
+                        } else {
+                            signingInfo.signingCertificateHistory?.takeIf { it.isNotEmpty() }
+                                ?: signingInfo.apkContentsSigners
+                        }
+                    rawSigners?.takeIf { it.isNotEmpty() }?.let { signers ->
+                        SigningCertInfo(
+                            certs = signers.mapTo(linkedSetOf()) { sha256Hex(it) },
+                            hasMultipleSigners = hasMultiple
+                        )
                     }
-                if (!rawSigners.isNullOrEmpty()) {
-                    return SigningCertInfo(
-                        certs = rawSigners.mapTo(linkedSetOf()) { sha256Hex(it) },
-                        hasMultipleSigners = hasMultiple
-                    )
+                } else {
+                    null
                 }
+            } else {
+                null
             }
-        }
+        if (modernResult != null) return modernResult
+
         val legacySignatures = packageInfo.signatures
-        if (legacySignatures.isNullOrEmpty()) {
-            return SigningCertInfo(certs = emptySet(), hasMultipleSigners = false)
+        return if (legacySignatures.isNullOrEmpty()) {
+            SigningCertInfo(certs = emptySet(), hasMultipleSigners = false)
+        } else {
+            SigningCertInfo(
+                certs = legacySignatures.mapTo(linkedSetOf()) { sha256Hex(it) },
+                hasMultipleSigners = legacySignatures.size > 1
+            )
         }
-        return SigningCertInfo(
-            certs = legacySignatures.mapTo(linkedSetOf()) { sha256Hex(it) },
-            hasMultipleSigners = legacySignatures.size > 1
-        )
     }
 
     private fun sha256Hex(signature: Signature): String {

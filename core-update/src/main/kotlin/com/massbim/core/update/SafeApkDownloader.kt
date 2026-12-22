@@ -1,6 +1,7 @@
 package com.massbim.core.update
 
 import android.content.Context
+import com.massbim.core.common.util.FileSafeguards
 import com.massbim.core.network.update.GitHubUpdateClient
 import com.massbim.core.network.update.GitHubUpdateConfig
 import com.massbim.core.network.update.ReleaseUpdateInfo
@@ -176,9 +177,19 @@ public object SafeApkDownloader {
         ) -> Unit,
         verifyApkFile: (Context, File, Boolean) -> ApkVerificationResult
     ): SafeDownloadResult {
-        val partFile = File(destinationDir, "$apkName$PART_SUFFIX")
-        val finalFile = File(destinationDir, apkName)
-        partFile.delete()
+        val partFile =
+            FileSafeguards.resolveInside(destinationDir, "$apkName$PART_SUFFIX")
+                ?: return SafeDownloadResult.DownloadFailed(
+                    reason = UpdateDownloadErrorReason.INVALID_RESPONSE,
+                    message = "Nama berkas sementara APK tidak valid."
+                )
+        val finalFile =
+            FileSafeguards.resolveInside(destinationDir, apkName)
+                ?: return SafeDownloadResult.DownloadFailed(
+                    reason = UpdateDownloadErrorReason.INVALID_RESPONSE,
+                    message = "Nama berkas APK tidak valid."
+                )
+        deleteQuietly(partFile)
 
         val downloadError =
             executeApkDownload(
@@ -210,7 +221,7 @@ public object SafeApkDownloader {
                 }
 
         return if (failureResult != null) {
-            partFile.delete()
+            deleteQuietly(partFile)
             failureResult
         } else if (movePartToFinal(partFile, finalFile)) {
             SafeDownloadResult.Success(
@@ -218,7 +229,7 @@ public object SafeApkDownloader {
                 verification = verificationResult as ApkVerificationResult.Valid
             )
         } else {
-            partFile.delete()
+            deleteQuietly(partFile)
             SafeDownloadResult.DownloadFailed(
                 reason = UpdateDownloadErrorReason.FILE_IO,
                 message = "Gagal memindahkan berkas APK ke lokasi final."
@@ -226,10 +237,14 @@ public object SafeApkDownloader {
         }
     }
 
-    private fun isSafeFileName(fileName: String): Boolean = fileName.isNotEmpty() &&
+    private fun isSafeFileName(fileName: String): Boolean = fileName.isNotBlank() &&
+        fileName != "." &&
         !fileName.contains("..") &&
         !fileName.contains('/') &&
-        !fileName.contains('\\')
+        !fileName.contains('\\') &&
+        !fileName.contains('\u0000')
+
+    private fun deleteQuietly(file: File): Boolean = !file.exists() || file.delete()
 
     private suspend fun fetchExpectedSha256(
         config: GitHubUpdateConfig,
@@ -242,7 +257,13 @@ public object SafeApkDownloader {
                 downloadChecksumText(config, sha256SumsUrl)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (_: UpdateDownloadException) {
+                return null
+            } catch (_: IOException) {
+                return null
+            } catch (_: SecurityException) {
+                return null
+            } catch (_: IllegalArgumentException) {
                 return null
             }
         return Sha256SumsParser.parseExpectedHash(content, apkName)
@@ -307,7 +328,7 @@ public object SafeApkDownloader {
         }
         return try {
             partFile.copyTo(finalFile, overwrite = true)
-            partFile.delete()
+            deleteQuietly(partFile)
         } catch (_: IOException) {
             false
         }
