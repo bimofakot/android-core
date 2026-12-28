@@ -4,6 +4,23 @@ Semua perubahan penting pada proyek `bimofakot/android-core` dicatat di file ini
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-28
+
+### Diperbaiki
+- **`:core-update` (`UpdateChecker`):** Menambahkan parameter `forceRefresh: Boolean = false` (default *backward-compatible*) untuk melewati pengiriman ETag pada pengecekan manual, serta mengevaluasi ulang `NotModified` (HTTP 304) terhadap `cachedReleaseJson` agar aplikasi konsumen tidak terjebak status *up-to-date* palsu.
+- **`:core-update` (`VersionJsonParser`):** Menyelaraskan seluruh alias fallback `version.json` agar konsisten dengan `GitHubUpdateClient.parseVersionJsonFallback()` (ADR-05).
+- **`:core-ui` (`BugReportForm` & `UpdateAvailableSheet`):** Merapikan tampilan tombol *disabled* (< 10 kata) di `BugReportForm` dan pemisah ukuran APK di `UpdateAvailableSheet`.
+
+### Diubah
+- **CI (`.github/workflows/ci.yml`):** Menghapus step duplikat `gradle/actions/wrapper-validation@v6` karena sudah dicakup oleh `gradle/actions/setup-gradle@v6` (PR #9).
+- **Pemeliharaan Kode (`:core-update`):** Membersihkan 3 warning kompiler (`w:`) non-mendesak di `ApkInstaller.kt` dan `SafeApkDownloader.kt` (PR #8).
+- **Versi rilis:** Menaikkan `version` terpusat di root `build.gradle.kts` ke `0.5.2`.
+
+### Dokumentasi
+- Menambahkan **`docs/adr/0001–0005`** (PR #6) serta **`docs/adr/0006-multi-channel-product-flavors.md`** dan **`docs/adr/0007-centralized-reusable-workflows.md`** (PR #7).
+
+[0.5.2]: https://github.com/bimofakot/android-core/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/bimofakot/android-core/compare/v0.5.0...v0.5.1
 ## [0.5.1] - 2026-12-22
 
 ### Diperbaiki
