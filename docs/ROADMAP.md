@@ -18,7 +18,8 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 | **`v0.4.4`** | Selesai | Refactor API publik (`BugReportRepository`, error terstruktur `:core-network`, locale `LocaleFormatters`), kontrak `versionTag`, & Compose UI test `:core-ui`. |
 | **`v0.5.0`** | Selesai | Modul baru `:core-update` (*UI-agnostic*) + rollout selesai ke 4 aplikasi ekosistem (Fase 0–4). |
 | **`v0.5.1`** | Selesai | Hardening keamanan & konsistensi (`ApkVerifier`, `SafeApkDownloader`, `GitHubUpdateClient`, `ApkInstaller`) sesuai ADR-01, ADR-02, ADR-04, dan ADR-05. |
-| **`v0.6.x`** | Aktif Berikutnya | Upgrade ke-4 aplikasi konsumen dari `v0.5.0` → `v0.5.1`, perapian teknis lintas repo, & validasi perangkat fisik API 33–37. |
+| **`v0.5.2`** | Selesai | `forceRefresh` & evaluasi ulang HTTP 304 (`UpdateChecker`), sinkronisasi alias `version.json`, polish `:core-ui`, pembersihan 3 warning `:core-update`, hapus duplikat `wrapper-validation@v6`, serta `docs/adr/0001–0007`. |
+| **`v0.6.x`** | Aktif Berikutnya | Upgrade ke-4 aplikasi konsumen ke `v0.5.2`, lepas *workaround* HTTP 304 di `mass-void`, perapian teknis lintas repo, & validasi perangkat fisik API 33–37. |
 | **`v0.7.0 – v0.9.0`** | Terencana (Opsional) | Evaluasi *shared convention plugin*, `:core-settings`, `detekt 2.0` GA, dukungan `abiValidation` (ADR-03), dan *distribution flavor* (sideload vs Google Play). |
 | **`v1.0.0`** | Target Stabil | Penguncian kontrak API (`abiValidation` / Metalava), KDoc 100%, stabilitas 4 app, dan evaluasi publikasi ke **Maven Central** (Sonatype Central Publishing Portal). |
 
@@ -51,6 +52,8 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 | **ADR-03** | Ditunda | Tunda `kotlin { abiValidation { ... } }` hingga AGP 9.x Built-in Kotlin mendukung upstream (`KT-83410`, Issue `#470109449`, BCV `#312`). Evaluasi ulang atau pakai alternatif (Metalava) menjelang `v1.0.0`. |
 | **ADR-04** | Selesai (`v0.5.1`) | `GitHubUpdateClient` memakai `instanceFollowRedirects = false` dan memvalidasi redirect manual maks 5 hop (HTTPS + *allowlist* host GitHub) di setiap hop. |
 | **ADR-05** | Selesai (`v0.5.1`) | `GitHubUpdateClient.parseVersionJsonFallback()` disatukan ke skema kanonik 8 field yang sama dengan `VersionJsonParser` (`:core-update`) sambil mempertahankan alias fallback lama. |
+| **ADR-06** | Selesai (`v0.5.2`) | Pemisahan kanal rilis (`github` / `fdroid` / `play`) di level build melalui Gradle `productFlavors` + `githubImplementation` untuk `:core-update` dan tes *merged manifest*. |
+| **ADR-07** | Selesai (`v0.5.2`) | Pemusatan CI/Release aplikasi konsumen lewat *reusable workflows* di `bimofakot/.github` (pin full commit SHA, named secrets eksplisit tanpa `secrets: inherit`, anti *script injection* via `env:`). |
 
 ---
 
@@ -65,7 +68,7 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 
 ---
 
-## Riwayat Rilis (`v0.1.0 – v0.5.1`)
+## Riwayat Rilis (`v0.1.0 – v0.5.2`)
 
 - **`v0.1.0 – v0.4.1` (Selesai):** Fondasi `:core-common`, `:core-network`, `:core-ui`, `:sample`, `maven-publish`, `api(project(":core-common"))` di `:core-ui`, pemusatan `group`/`version`, serta *dual publish* (JitPack + GitHub Packages).
 - **`v0.4.2 – v0.4.3` (Selesai):** Aktivasi `ktlint`/`detekt`, hardening dasar, pembersihan 55 temuan Detekt hingga 0, 14 unit test JVM `:core-ui`, audit `consumer-rules.pro`, dan kerapian `sample/`.
@@ -82,15 +85,15 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 
 ---
 
-## `v0.6.x` — Upgrade Ekosistem ke `v0.5.1` & Perapian Teknis
+## `v0.6.x` — Upgrade Ekosistem ke `v0.5.2` & Perapian Teknis
 
-Seluruh 4 aplikasi konsumen sudah memakai `v0.5.0`; tahap `v0.6.x` berfokus pada kenaikan ke **`v0.5.1`**, perapian teknis, dan validasi perangkat fisik API 33–37:
+Seluruh 4 aplikasi konsumen sudah memakai `v0.5.0`; tahap `v0.6.x` berfokus pada kenaikan ke **`v0.5.2`**, perapian teknis, dan validasi perangkat fisik API 33–37:
 
-- [ ] **`mass-void`:** Upgrade ke `v0.5.1` dan verifikasi file `release.yml` / `version.json` terbaru.
-- [ ] **`mass-print`:** Upgrade ke `v0.5.1`, tinjau adopsi penuh `:core-update` (cek `.updater.InstallStatusReceiver` lokal), verifikasi `publishedAt`/`apkSizeBytes` otomatis di `release.yml`, dan pertimbangkan `version.properties`.
-- [ ] **`mass-pdf`:** Upgrade ke `v0.5.1` dan evaluasi penggantian updater internal Retrofit/OkHttp/Moshi dengan `:core-update`.
-- [ ] **`AdHunter`:** Upgrade khusus **`:core-common:v0.5.1`** (*tetap 100% offline-only*, tanpa `:core-network` maupun `:core-update`).
-- [ ] *(Minor `android-core`)* Verifikasi 2 warning kompiler non-mendesak di `SafeApkDownloader.kt` (`getOrThrow()` coerced to `Unit` dan cast `ApkVerificationResult` redundant).
+- [ ] **`mass-void`:** Upgrade dari `v0.5.1` → `v0.5.2` dan lepas *workaround* HTTP 304 lokal di `AppUpdateCoordinator.kt`.
+- [ ] **`mass-print`:** Upgrade ke `v0.5.2`, tinjau adopsi penuh `:core-update` (cek `.updater.InstallStatusReceiver` lokal), dan evaluasi kebutuhan `values-en/`.
+- [ ] **`mass-pdf`:** Upgrade ke `v0.5.2` dan evaluasi penggantian updater internal Retrofit/OkHttp/Moshi dengan `:core-update`.
+- [ ] **`AdHunter`:** Upgrade khusus **`:core-common:v0.5.2`** (*tetap 100% offline-only*, tanpa `:core-network` maupun `:core-update`).
+- [ ] *(Minor `android-core`)* Evaluasi migrasi deprecation `rememberModalBottomSheetState` di `UpdateAvailableSheet.kt:69` (`:core-ui`) setelah signature Compose BOM `2026.12.00` diverifikasi. *(3 warning di `ApkInstaller.kt` & `SafeApkDownloader.kt` sudah selesai di PR #8.)*
 
 ---
 

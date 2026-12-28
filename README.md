@@ -11,10 +11,10 @@ Kumpulan modul inti Android (**Kotlin & Jetpack Compose Material 3**) yang digun
 
 | Modul | Status | Sifat | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `:core-common` | `v0.5.0` | Offline-only | Utilitas inti tanpa dependensi jaringan/Compose (`CrashRecoveryManager`, `suspendRunCatching`, `FileSafeguards`, `LocaleFormatters`). Aman untuk aplikasi offline seperti `AdHunter`. |
-| `:core-network` | `v0.5.0` | Online-only | Pelaporan bug & pengecekan pembaruan murni `HttpURLConnection` tanpa OkHttp/Retrofit (`BugReportRepository`, `SemVerComparator`, `Sha256SumsParser`, `GitHubUpdateClient`). |
-| `:core-ui` | `v0.5.0` | UI (Compose M3) | Tema & komponen Jetpack Compose Material 3 bersama (`MassbimTheme`, `UpdateAvailableSheet`, `CrashReportDialog`, `ChangelogTimeline`, `BugReportForm`) dengan `resourcePrefix = "massbim_"` dan bilingual ID/EN. |
-| `:core-update` | `v0.5.0` | Online-only (*UI-agnostic*) | Siklus *self-update* APK (*suspend* API siap `CoroutineWorker`): `UpdateChecker`, `VersionJsonParser`, `SafeApkDownloader`, `Sha256Verifier`, `ApkVerifier`, `ApkInstaller`, dan `UpdateInstallReceiver`. |
+| `:core-common` | `v0.5.2` | Offline-only | Utilitas inti tanpa dependensi jaringan/Compose (`CrashRecoveryManager`, `suspendRunCatching`, `FileSafeguards`, `LocaleFormatters`). Aman untuk aplikasi offline seperti `AdHunter`. |
+| `:core-network` | `v0.5.2` | Online-only | Pelaporan bug & pengecekan pembaruan murni `HttpURLConnection` tanpa OkHttp/Retrofit (`BugReportRepository`, `SemVerComparator`, `Sha256SumsParser`, `GitHubUpdateClient`). |
+| `:core-ui` | `v0.5.2` | UI (Compose M3) | Tema & komponen Jetpack Compose Material 3 bersama (`MassbimTheme`, `UpdateAvailableSheet`, `CrashReportDialog`, `ChangelogTimeline`, `BugReportForm`) dengan `resourcePrefix = "massbim_"` dan bilingual ID/EN. |
+| `:core-update` | `v0.5.2` | Online-only (*UI-agnostic*) | Siklus *self-update* APK (*suspend* API siap `CoroutineWorker`): `UpdateChecker`, `VersionJsonParser`, `SafeApkDownloader`, `Sha256Verifier`, `ApkVerifier`, `ApkInstaller`, dan `UpdateInstallReceiver`. |
 | `:sample` | Internal | APK Dummy | Smoke test & uji R8 (`assembleDebug` / `assembleRelease`) untuk `:core-common`, `:core-network`, `:core-ui`, dan `:core-update` sebelum rilis tag. |
 
 ## Standar Teknis
@@ -56,16 +56,16 @@ dependencyResolutionManagement {
 ```kotlin
 dependencies {
     // Offline-only (aman untuk semua aplikasi, termasuk AdHunter)
-    implementation("com.github.bimofakot.android-core:core-common:v0.5.0")
+    implementation("com.github.bimofakot.android-core:core-common:v0.5.2")
 
     // Online-only (untuk Bug Report & Update Checker)
-    implementation("com.github.bimofakot.android-core:core-network:v0.5.0")
+    implementation("com.github.bimofakot.android-core:core-network:v0.5.2")
 
     // UI Compose Material 3 bersama (bilingual ID/EN)
-    implementation("com.github.bimofakot.android-core:core-ui:v0.5.0")
+    implementation("com.github.bimofakot.android-core:core-ui:v0.5.2")
 
     // Self-update APK (online-only, UI-agnostic)
-    implementation("com.github.bimofakot.android-core:core-update:v0.5.0")
+    implementation("com.github.bimofakot.android-core:core-update:v0.5.2")
 }
 ```
 
