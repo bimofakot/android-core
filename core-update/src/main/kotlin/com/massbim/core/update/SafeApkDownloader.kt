@@ -81,7 +81,7 @@ public object SafeApkDownloader {
                     expectedTotalBytes = expectedBytes,
                     onProgressPercent = { percent -> progress?.invoke(percent) }
                 )
-            downloadResult.getOrThrow()
+            downloadResult.exceptionOrNull()?.let { throw it }
         },
         verifyApkFile = { ctx, file, allowSame ->
             ApkVerifier.verify(ctx, file, allowSame)
@@ -216,7 +216,7 @@ public object SafeApkDownloader {
         val failureResult: SafeDownloadResult? =
             downloadError
                 ?: checksumResult
-                ?: (verificationResult as? ApkVerificationResult)?.let {
+                ?: verificationResult?.let {
                     if (it is ApkVerificationResult.Valid) null else SafeDownloadResult.ApkVerificationFailed(it)
                 }
 
