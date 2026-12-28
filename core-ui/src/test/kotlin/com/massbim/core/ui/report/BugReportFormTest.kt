@@ -84,7 +84,7 @@ class BugReportFormTest {
         composeTestRule.setContent {
             MaterialTheme {
                 BugReportForm(
-                    state = baseState,
+                    state = baseState.copy(wordCount = 10),
                     onCategorySelected = { selectedCategory = it },
                     onMessageChange = { updatedMessage = it },
                     onReplyEmailChange = { updatedEmail = it },
@@ -135,6 +135,31 @@ class BugReportFormTest {
 
         composeTestRule
             .onNode(hasText("Tunggu 30d", substring = true) and hasClickAction())
+            .assertIsNotEnabled()
+    }
+
+    @Test
+    fun bugReportForm_submitDisabledWhenBelowMinWords() {
+        val shortState = baseState.copy(wordCount = 3, minWords = 10)
+
+        composeTestRule.setContent {
+            MaterialTheme {
+                BugReportForm(
+                    state = shortState,
+                    onCategorySelected = {},
+                    onMessageChange = {},
+                    onReplyEmailChange = {},
+                    onAddPhotoClick = {},
+                    onRemoveAttachmentClick = {},
+                    onIncludeDiagnosticsChange = {},
+                    onIncludeCrashLogChange = {},
+                    onSubmitClick = {}
+                )
+            }
+        }
+
+        composeTestRule
+            .onNode(hasText("Kirim Laporan") and hasClickAction())
             .assertIsNotEnabled()
     }
 }

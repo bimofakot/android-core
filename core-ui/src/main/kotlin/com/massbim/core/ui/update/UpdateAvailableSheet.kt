@@ -268,7 +268,7 @@ private fun UpdateAvailableContent(state: UpdatePromptState.Available, onDownloa
                 )
                 if (!state.formattedSize.isNullOrBlank()) {
                     Text(
-                        text = "• ${state.formattedSize}",
+                        text = "(${state.formattedSize})",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -344,7 +344,7 @@ private fun UpdateDownloadingContent(state: UpdatePromptState.Downloading, onCan
             Text(
                 text =
                 if (!state.progressLabel.isNullOrBlank()) {
-                    "$percent% • ${state.progressLabel}"
+                    "$percent% (${state.progressLabel})"
                 } else {
                     "$percent%"
                 },
