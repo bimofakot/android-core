@@ -55,17 +55,21 @@ public object UpdateChecker {
     /**
      * Memeriksa pembaruan terbaru menggunakan [GitHubUpdateClient.checkLatestRelease]
      * dan melakukan fallback ke `version.json` jika diaktifkan saat rilis tidak lengkap atau gagal jaringan.
+     *
+     * Set [forceRefresh] ke `true` untuk mengabaikan [cachedEtag] dan meminta respons segar dari GitHub API.
      */
     public suspend fun check(
         config: GitHubUpdateConfig,
         cachedEtag: String? = null,
         cachedReleaseJson: String? = null,
-        enableVersionJsonFallback: Boolean = true
+        enableVersionJsonFallback: Boolean = true,
+        forceRefresh: Boolean = false
     ): UpdateCheckResult = checkInternal(
         config = config,
         cachedEtag = cachedEtag,
         cachedReleaseJson = cachedReleaseJson,
         enableVersionJsonFallback = enableVersionJsonFallback,
+        forceRefresh = forceRefresh,
         fetchLatestRelease = { cfg, etag, rawJson ->
             GitHubUpdateClient.checkLatestRelease(cfg, etag, rawJson)
         },
@@ -79,6 +83,7 @@ public object UpdateChecker {
         cachedEtag: String?,
         cachedReleaseJson: String?,
         enableVersionJsonFallback: Boolean,
+        forceRefresh: Boolean = false,
         fetchLatestRelease: suspend (
             GitHubUpdateConfig,
             String?,
@@ -86,7 +91,9 @@ public object UpdateChecker {
         ) -> GitHubReleaseCheckResult,
         fetchVersionJson: suspend (GitHubUpdateConfig, String) -> String
     ): UpdateCheckResult {
-        val primaryResult = fetchLatestRelease(config, cachedEtag, cachedReleaseJson)
+        val etagToSend = if (forceRefresh) null else cachedEtag
+        val rawJsonForCache = if (forceRefresh) null else cachedReleaseJson
+        val primaryResult = fetchLatestRelease(config, etagToSend, rawJsonForCache)
         return when (primaryResult) {
             is GitHubReleaseCheckResult.Fetched ->
                 evaluateRelease(
@@ -97,7 +104,14 @@ public object UpdateChecker {
                     fromFallback = false
                 )
 
-            is GitHubReleaseCheckResult.NotModified -> UpdateCheckResult.NotModified
+            is GitHubReleaseCheckResult.NotModified ->
+                evaluateRelease(
+                    release = primaryResult.release,
+                    currentVersionName = config.currentVersionName,
+                    etag = primaryResult.etag ?: cachedEtag,
+                    rawReleaseJson = cachedReleaseJson,
+                    fromFallback = false
+                )
 
             is GitHubReleaseCheckResult.IncompleteRelease -> {
                 if (enableVersionJsonFallback) {

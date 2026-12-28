@@ -12,7 +12,8 @@ import org.json.JSONObject
 /**
  * Parser untuk berkas `version.json` sebagai sumber fallback informasi pembaruan rilis.
  *
- * Mendukung skema kanonik maupun alias umum seperti `latestVersion`, `url`, dan `releaseNotes`.
+ * Mendukung skema kanonik 8 field maupun seluruh alias fallback yang selaras dengan
+ * `GitHubUpdateClient.parseVersionJsonFallback`.
  */
 public object VersionJsonParser {
     /**
@@ -29,36 +30,33 @@ public object VersionJsonParser {
                 return null
             }
 
-        val versionTag =
-            json.optString("versionTag").trim().ifEmpty {
-                json.optString("latestVersion").trim()
-            }
+        val versionTag = firstNonBlank(json, "versionTag", "latestVersion", "tag", "version", "tag_name")
         if (versionTag.isEmpty()) return null
 
+        val baseDownloadUrl =
+            "https://github.com/${config.owner.trim()}/${config.repo.trim()}/releases/latest/download"
+        val rawApkName = firstNonBlank(json, "apkName", "apk_name")
         val apkDownloadUrl =
-            json.optString("apkDownloadUrl").trim().ifEmpty {
-                json.optString("url").trim()
-            }
-        val sha256SumsUrl = json.optString("sha256SumsUrl").trim()
+            firstNonBlank(json, "apkDownloadUrl", "url", "apkUrl", "download_url")
+                .ifEmpty { if (rawApkName.isNotEmpty()) "$baseDownloadUrl/$rawApkName" else "" }
+        val sha256SumsUrl =
+            firstNonBlank(json, "sha256SumsUrl")
+                .ifEmpty { "$baseDownloadUrl/${config.sha256SumsFileName.trim()}" }
         if (!GitHubUpdateClient.isAllowedHttpsUrl(apkDownloadUrl) ||
             !GitHubUpdateClient.isAllowedHttpsUrl(sha256SumsUrl)
         ) {
             return null
         }
 
-        val apkName =
-            json.optString("apkName").trim().ifEmpty {
-                extractApkNameFromUrl(apkDownloadUrl)
-            }
+        val apkName = rawApkName.ifEmpty { extractApkNameFromUrl(apkDownloadUrl) }
         if (apkName.isEmpty()) return null
 
         val releaseTitle =
-            json.optString("releaseTitle").trim().ifEmpty {
-                "${config.userAgentAppName.trim()} $versionTag".trim()
-            }
+            firstNonBlank(json, "releaseTitle", "title")
+                .ifEmpty { "${config.userAgentAppName.trim()} $versionTag".trim() }
         val changelog = extractChangelog(json)
-        val publishedAt = json.optString("publishedAt").trim()
-        val apkSizeBytes = json.optLong("apkSizeBytes", 0L).coerceAtLeast(0L)
+        val publishedAt = firstNonBlank(json, "publishedAt", "published_at")
+        val apkSizeBytes = json.optLong("apkSizeBytes", json.optLong("size", 0L)).coerceAtLeast(0L)
 
         return ReleaseUpdateInfo(
             versionTag = versionTag,
@@ -70,6 +68,14 @@ public object VersionJsonParser {
             apkSizeBytes = apkSizeBytes,
             sha256SumsUrl = sha256SumsUrl
         )
+    }
+
+    private fun firstNonBlank(root: JSONObject, vararg keys: String): String {
+        for (key in keys) {
+            val value = root.optString(key, "").trim()
+            if (value.isNotEmpty()) return value
+        }
+        return ""
     }
 
     private fun extractApkNameFromUrl(urlString: String): String {
@@ -88,8 +94,10 @@ public object VersionJsonParser {
     }
 
     private fun extractChangelog(json: JSONObject): String {
-        val canonical = json.optString("changelog").trim()
+        val canonical = json.optString("changelog", "").trim()
         if (canonical.isNotEmpty()) return canonical
+        val legacyBody = json.optString("body", "").trim()
+        if (legacyBody.isNotEmpty()) return legacyBody
 
         val rawNotes = json.opt("releaseNotes") ?: return ""
         return when (rawNotes) {

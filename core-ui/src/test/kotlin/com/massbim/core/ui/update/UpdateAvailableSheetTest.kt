@@ -46,7 +46,7 @@ class UpdateAvailableSheetTest {
         composeTestRule.onNodeWithText("Pembaruan Massbim Core").assertIsDisplayed()
         composeTestRule.onNodeWithText("Tersedia v0.5.0").assertIsDisplayed()
         composeTestRule.onNodeWithText("Catatan rilis v0.5.0").assertIsDisplayed()
-        composeTestRule.onNodeWithText("• 12.5 MB").assertIsDisplayed()
+        composeTestRule.onNodeWithText("(12.5 MB)").assertIsDisplayed()
     }
 
     @Test

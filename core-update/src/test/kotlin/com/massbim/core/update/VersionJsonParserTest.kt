@@ -119,4 +119,36 @@ public class VersionJsonParserTest {
         assertNull(VersionJsonParser.parse("{invalid", config))
         assertNull(VersionJsonParser.parse("   ", config))
     }
+
+    @Test
+    public fun `parse mendukung alias tambahan dan fallback url otomatis`() {
+        val rawJson =
+            """
+            {
+              "tag_name": "v0.5.2",
+              "title": "Rilis Patch",
+              "body": "Fix HTTP 304",
+              "published_at": "2026-12-28T12:00:00Z",
+              "apk_name": "Sample-v0.5.2.apk",
+              "size": 2048
+            }
+            """.trimIndent()
+
+        val result = VersionJsonParser.parse(rawJson, config)
+        assertNotNull(result)
+        assertEquals("v0.5.2", result?.versionTag)
+        assertEquals("Rilis Patch", result?.releaseTitle)
+        assertEquals("Fix HTTP 304", result?.changelog)
+        assertEquals("2026-12-28T12:00:00Z", result?.publishedAt)
+        assertEquals("Sample-v0.5.2.apk", result?.apkName)
+        assertEquals(2048L, result?.apkSizeBytes)
+        assertEquals(
+            "https://github.com/bimofakot/android-core/releases/latest/download/Sample-v0.5.2.apk",
+            result?.apkDownloadUrl
+        )
+        assertEquals(
+            "https://github.com/bimofakot/android-core/releases/latest/download/SHA256SUMS.txt",
+            result?.sha256SumsUrl
+        )
+    }
 }

@@ -91,7 +91,7 @@ public class UpdateCheckerTest {
     }
 
     @Test
-    public fun `check mengembalikan NotModified ketika GitHub API 304`(): Unit = runBlocking {
+    public fun `check mengevaluasi ulang NotModified ketika GitHub API 304`(): Unit = runBlocking {
         val release = sampleRelease("v0.5.0")
         val result =
             UpdateChecker.checkInternal(
@@ -108,7 +108,12 @@ public class UpdateCheckerTest {
                 fetchVersionJson = { _, _ -> error("Tidak boleh dipanggil") }
             )
 
-        assertEquals(UpdateCheckResult.NotModified, result)
+        assertTrue(result is UpdateCheckResult.UpdateAvailable)
+        val available = result as UpdateCheckResult.UpdateAvailable
+        assertEquals("v0.5.0", available.release.versionTag)
+        assertEquals("\"etag-1\"", available.etag)
+        assertEquals("{}", available.rawReleaseJson)
+        assertFalse(available.fromFallback)
     }
 
     @Test

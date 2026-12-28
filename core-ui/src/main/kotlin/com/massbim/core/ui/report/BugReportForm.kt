@@ -242,6 +242,7 @@ public fun BugReportForm(
             SubmitReportButton(
                 isSubmitting = state.isSubmitting,
                 cooldownRemainingSec = state.cooldownRemainingSec,
+                metMinWords = state.wordCount >= state.minWords,
                 onSubmitClick = onSubmitClick
             )
 
@@ -433,11 +434,16 @@ private fun StatusBannerSection(state: BugReportFormState, onEmailFallbackClick:
 }
 
 @Composable
-private fun SubmitReportButton(isSubmitting: Boolean, cooldownRemainingSec: Int, onSubmitClick: () -> Unit) {
+private fun SubmitReportButton(
+    isSubmitting: Boolean,
+    cooldownRemainingSec: Int,
+    metMinWords: Boolean,
+    onSubmitClick: () -> Unit
+) {
     val accessibility = LocalAccessibilityConfig.current
     Button(
         onClick = onSubmitClick,
-        enabled = !isSubmitting && cooldownRemainingSec == 0,
+        enabled = !isSubmitting && cooldownRemainingSec == 0 && metMinWords,
         modifier =
         Modifier
             .fillMaxWidth()
