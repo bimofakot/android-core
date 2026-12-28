@@ -181,7 +181,15 @@ public object ApkInstaller {
         cause: Throwable
     ): InstallSessionStartResult.Failed {
         if (sessionId != -1) {
-            runCatching { packageInstaller.abandonSession(sessionId) }.getOrNull()
+            try {
+                packageInstaller.abandonSession(sessionId)
+            } catch (_: SecurityException) {
+                // Abaikan jika sesi sudah tidak valid atau tidak dimiliki aplikasi
+            } catch (_: IllegalArgumentException) {
+                // Abaikan jika sesi tidak ditemukan
+            } catch (_: IllegalStateException) {
+                // Abaikan jika sesi sudah ditutup
+            }
         }
         return InstallSessionStartResult.Failed(
             message = cause.message ?: "Gagal memulai sesi instalasi APK.",
