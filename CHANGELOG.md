@@ -4,6 +4,25 @@ Semua perubahan penting pada proyek `bimofakot/android-core` dicatat di file ini
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2027-01-02
+
+### BREAKING CHANGE
+- **`:core-update` — Hapus total *in-app install* (ADR-0006, menggantikan ADR-01 & ADR-02):** Menghapus langsung `ApkInstaller.kt`, `ApkVerifier.kt`, `SafeApkDownloader.kt`, dan `UpdateInstallReceiver.kt` (+ unit test terkait), izin `REQUEST_INSTALL_PACKAGES` & `<receiver>` di `core-update/src/main/AndroidManifest.xml`, serta keep rule `UpdateInstallReceiver` di `core-update/consumer-rules.pro`.
+- **`:core-ui` (`UpdatePromptState` & `UpdateAvailableSheet`):** Menghapus state *in-app install* (`Downloading`, `Verifying`, `PermissionRequired`, `ReadyToInstall`) dan menyederhanakan `UpdateAvailableSheet` ke alur **buka di browser** (`onOpenReleasePageClick`, `onRetryClick`, `onDismiss`, opsional `onOpenChangelogClick`).
+
+### Ditambahkan
+- **`:core-update` (`UpdateChecker`):** Menambahkan flag multi-kanal `enableUpdateCheck: Boolean = true` dan hasil `UpdateCheckResult.Disabled` agar build F-Droid / Play Store dapat mematikan pengecekan pembaruan jaringan.
+
+### Diubah
+- **`:core-ui` (`strings.xml` ID/EN):** Mengubah label aksi utama menjadi *"Unduh di Browser"* / *"Download in Browser"* dan menghapus string *in-app install* yang tidak terpakai.
+- **Konfigurasi Gradle:** Menghapus repo `maven("https://jitpack.io")` yang tidak terpakai dan menambahkan filter `content {}` pada `google()` di `settings.gradle.kts`, serta menyeragamkan gaya `[libraries]` di `gradle/libs.versions.toml` ke format `module = "..."`.
+- **`:sample` & versi rilis:** Menaikkan `version` terpusat ke `0.6.0` dan `:sample` ke `versionCode = 4` / `versionName = "0.6.0"`.
+
+### Dokumentasi
+- Memperbarui `docs/adr/0001` & `0002` (*superseded*), merevisi `docs/adr/0006` (*open-in-browser* + `enableUpdateCheck`), serta menyinkronkan `AGENTS.md`, `README.md`, dan `docs/ROADMAP.md`.
+
+[0.6.0]: https://github.com/bimofakot/android-core/compare/v0.5.2...v0.6.0
+
 ## [0.5.2] - 2026-12-28
 
 ### Diperbaiki

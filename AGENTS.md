@@ -24,7 +24,7 @@ Panduan kerja lintas agen AI di repositori `bimofakot/android-core` (Massbim Dev
 - **`:core-common` (Offline-only):** Hanya `kotlinx-coroutines-core`. Dilarang menambah dependensi jaringan atau Compose.
 - **`:core-network` (Online-only):** Murni `HttpURLConnection`, `org.json`, `androidx.core`, `androidx.exifinterface`, dan coroutines. Dilarang menambah OkHttp, Retrofit, atau `kotlinx-serialization`. Wajib `maven-publish` + `singleVariant("release")`.
 - **`:core-ui` (Compose M3):** Wajib `api(project(":core-common"))`, `resourcePrefix = "massbim_"`, bilingual `values/` (ID) & `values-en/` (EN). Semua `@Composable` publik wajib *stateless* + `modifier: Modifier = Modifier` — tanpa `Context`, `Intent`, `FileProvider`, `BuildConfig`, `ViewModel`, `Repository`, atau teks/warna brand *hardcoded*.
-- **`:core-update` (UI-agnostic):** `api(project(":core-network"))`, `implementation(project(":core-common"))`, tanpa `:core-ui` dan tanpa `WorkManager` (sediakan `suspend` API siap panggil dari `CoroutineWorker`). Jangan deklarasikan `UPDATE_PACKAGES_WITHOUT_USER_ACTION` di manifest library (*opt-in* di app konsumen, lihat ADR-01).
+- **`:core-update` (UI-agnostic, `v0.6.0+`):** `api(project(":core-network"))`, `implementation(project(":core-common"))`, tanpa `:core-ui`, tanpa `WorkManager`, tanpa kode *in-app install* (`ApkInstaller`/`ApkVerifier`/`SafeApkDownloader`/`UpdateInstallReceiver`), dan tanpa `REQUEST_INSTALL_PACKAGES` maupun `UPDATE_PACKAGES_WITHOUT_USER_ACTION` di manifest library.
 - **`:sample`:** Smoke test & verifikasi R8 (`assembleRelease`); wajib memakai semua modul library aktif.
 - **Konsumen `AdHunter`:** Wajib 100% *offline-only* (`0 INTERNET`, `0 REQUEST_INSTALL_PACKAGES`; hanya `:core-common`, opsional `:core-ui`).
 
@@ -34,7 +34,6 @@ Panduan kerja lintas agen AI di repositori `bimofakot/android-core` (Massbim Dev
 - **`CrashRecoveryManager` (`:core-common`):** Simpan log di `noBackupFilesDir`; sanitasi `/data/user/N/...`, `/storage/...`, `content://...`, dan pesan `cause`.
 - **`FileSafeguards` (`:core-common`):** Kembalikan `Boolean` eksplisit (Unused Return Value Checker Kotlin 2.5+); pertahankan `sanitizeFileName` dan `resolveInside`.
 - **`:core-network` (`report` & `update`):** Pertahankan HTTPS, `instanceFollowRedirects = false` (termasuk redirect manual maks 5 hop + allowlist host GitHub di `GitHubUpdateClient`, ADR-04), skema kanonik 8 field `version.json` + alias fallback (ADR-05), fallback email HTTP 429, serta `fileProviderAuthority` opsional. *(Rincian konstanta batas ukuran/karakter/timeout mengacu ke KDoc & unit test modul terkait.)*
-- **`ApkVerifier` & `ApkInstaller` (`:core-update`):** Bedakan `signingInfo.hasMultipleSigners()` pada API 28+ (cocok penuh multi-signer vs rotasi kunci v3, cegah *downgrade* multi→single; ADR-02). Pertahankan `STATUS_PENDING_USER_ACTION` dan catatan `SharedFlow(replay = 0)` di KDoc `installResults`.
 - **R8 / ProGuard:** Jangan tambah opsi global (mis. `-repackageclasses`) di `consumer-rules.pro` (ditolak AGP 9).
 - **ABI Validation:** Ditunda hingga AGP 9.x Built-in Kotlin mendukung upstream (ADR-03).
 - **Linter:** `.editorconfig` mengecualikan `@Composable` dari aturan penamaan fungsi ktlint. Jangan matikan Detekt global atau memakai `@Suppress` massal.
