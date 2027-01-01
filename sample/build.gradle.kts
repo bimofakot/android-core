@@ -28,8 +28,8 @@ android {
             libs.versions.targetSdk
                 .get()
                 .toInt()
-        versionCode = 3
-        versionName = "0.5.2"
+        versionCode = 4
+        versionName = "0.6.0"
     }
 
     buildTypes {

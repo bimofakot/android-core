@@ -19,7 +19,7 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 | **`v0.5.0`** | Selesai | Modul baru `:core-update` (*UI-agnostic*) + rollout selesai ke 4 aplikasi ekosistem (Fase 0–4). |
 | **`v0.5.1`** | Selesai | Hardening keamanan & konsistensi (`ApkVerifier`, `SafeApkDownloader`, `GitHubUpdateClient`, `ApkInstaller`) sesuai ADR-01, ADR-02, ADR-04, dan ADR-05. |
 | **`v0.5.2`** | Selesai | `forceRefresh` & evaluasi ulang HTTP 304 (`UpdateChecker`), sinkronisasi alias `version.json`, polish `:core-ui`, pembersihan 3 warning `:core-update`, hapus duplikat `wrapper-validation@v6`, serta `docs/adr/0001–0007`. |
-| **`v0.6.x`** | Aktif Berikutnya | Upgrade ke-4 aplikasi konsumen ke `v0.5.2`, lepas *workaround* HTTP 304 di `mass-void`, perapian teknis lintas repo, & validasi perangkat fisik API 33–37. |
+| **`v0.6.0`** | Aktif (Branch ini) | Hapus *in-app install*, alur *open-in-browser* + `enableUpdateCheck` (revisi ADR-06), perapian `settings.gradle.kts` & `libs.versions.toml`, lalu migrasi ke-4 app konsumen. |
 | **`v0.7.0 – v0.9.0`** | Terencana (Opsional) | Evaluasi *shared convention plugin*, `:core-settings`, `detekt 2.0` GA, dukungan `abiValidation` (ADR-03), dan *distribution flavor* (sideload vs Google Play). |
 | **`v1.0.0`** | Target Stabil | Penguncian kontrak API (`abiValidation` / Metalava), KDoc 100%, stabilitas 4 app, dan evaluasi publikasi ke **Maven Central** (Sonatype Central Publishing Portal). |
 
@@ -47,12 +47,12 @@ Selama seri **`v0.x`**, perubahan mengikuti [Semantic Versioning](https://semver
 
 | ADR | Status | Keputusan Inti |
 | :--- | :--- | :--- |
-| **ADR-01** | Selesai (`v0.5.1`) | Tidak mendeklarasikan `UPDATE_PACKAGES_WITHOUT_USER_ACTION` di manifest `:core-update` (*opt-in* di app konsumen). KDoc `ApkInstaller.installApk()` & `installResults` (`SharedFlow(replay = 0)`) diperjelas. |
-| **ADR-02** | Selesai (`v0.5.1`) | `ApkVerifier` mempertahankan `GET_SIGNING_CERTIFICATES or GET_SIGNATURES` (API 28+) dan membedakan `hasMultipleSigners()` (cocok penuh multi-signer vs rotasi kunci v3 `signingCertificateHistory`; mencegah *downgrade* multi→single). |
+| **ADR-01** | Superseded (`v0.6.0`) | Tidak mendeklarasikan `UPDATE_PACKAGES_WITHOUT_USER_ACTION` di manifest `:core-update` (*opt-in* di app konsumen). KDoc `ApkInstaller.installApk()` & `installResults` (`SharedFlow(replay = 0)`) diperjelas. |
+| **ADR-02** | Superseded (`v0.6.0`) | `ApkVerifier` mempertahankan `GET_SIGNING_CERTIFICATES or GET_SIGNATURES` (API 28+) dan membedakan `hasMultipleSigners()` (cocok penuh multi-signer vs rotasi kunci v3 `signingCertificateHistory`; mencegah *downgrade* multi→single). |
 | **ADR-03** | Ditunda | Tunda `kotlin { abiValidation { ... } }` hingga AGP 9.x Built-in Kotlin mendukung upstream (`KT-83410`, Issue `#470109449`, BCV `#312`). Evaluasi ulang atau pakai alternatif (Metalava) menjelang `v1.0.0`. |
 | **ADR-04** | Selesai (`v0.5.1`) | `GitHubUpdateClient` memakai `instanceFollowRedirects = false` dan memvalidasi redirect manual maks 5 hop (HTTPS + *allowlist* host GitHub) di setiap hop. |
 | **ADR-05** | Selesai (`v0.5.1`) | `GitHubUpdateClient.parseVersionJsonFallback()` disatukan ke skema kanonik 8 field yang sama dengan `VersionJsonParser` (`:core-update`) sambil mempertahankan alias fallback lama. |
-| **ADR-06** | Selesai (`v0.5.2`) | Pemisahan kanal rilis (`github` / `fdroid` / `play`) di level build melalui Gradle `productFlavors` + `githubImplementation` untuk `:core-update` dan tes *merged manifest*. |
+| **ADR-06** | Direvisi (`v0.6.0`) | Pemisahan kanal rilis (`github` / `fdroid` / `play`) di level build melalui Gradle `productFlavors` + `githubImplementation` untuk `:core-update` dan tes *merged manifest*. |
 | **ADR-07** | Selesai (`v0.5.2`) | Pemusatan CI/Release aplikasi konsumen lewat *reusable workflows* di `bimofakot/.github` (pin full commit SHA, named secrets eksplisit tanpa `secrets: inherit`, anti *script injection* via `env:`). |
 
 ---

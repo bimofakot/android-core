@@ -20,8 +20,8 @@ class UpdateAvailableSheetTest {
 
     private val availableState =
         UpdatePromptState.Available(
-            versionTag = "0.5.0",
-            changelog = "Catatan rilis v0.5.0",
+            versionTag = "0.6.0",
+            changelog = "Catatan rilis v0.6.0",
             formattedSize = "12.5 MB"
         )
 
@@ -32,26 +32,23 @@ class UpdateAvailableSheetTest {
                 UpdateAvailableSheet(
                     state = availableState,
                     appName = "Massbim Core",
-                    currentVersionName = "0.4.0",
+                    currentVersionName = "0.5.2",
                     onDismiss = {},
-                    onDownloadClick = {},
-                    onCancelDownloadClick = {},
-                    onOpenPermissionSettingsClick = {},
-                    onInstallClick = {},
+                    onOpenReleasePageClick = {},
                     onRetryClick = {}
                 )
             }
         }
 
         composeTestRule.onNodeWithText("Pembaruan Massbim Core").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Tersedia v0.5.0").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Catatan rilis v0.5.0").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Tersedia v0.6.0").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Catatan rilis v0.6.0").assertIsDisplayed()
         composeTestRule.onNodeWithText("(12.5 MB)").assertIsDisplayed()
     }
 
     @Test
     fun updateSheet_actionButtonsTriggerCallbacks() {
-        var downloadClicked = false
+        var openReleaseClicked = false
         var dismissClicked = false
 
         composeTestRule.setContent {
@@ -59,47 +56,45 @@ class UpdateAvailableSheetTest {
                 UpdateAvailableSheet(
                     state = availableState,
                     appName = "Massbim Core",
-                    currentVersionName = "0.4.0",
+                    currentVersionName = "0.5.2",
                     onDismiss = { dismissClicked = true },
-                    onDownloadClick = { downloadClicked = true },
-                    onCancelDownloadClick = {},
-                    onOpenPermissionSettingsClick = {},
-                    onInstallClick = {},
+                    onOpenReleasePageClick = { openReleaseClicked = true },
                     onRetryClick = {}
                 )
             }
         }
 
-        composeTestRule.onNodeWithText("Unduh & Pasang").performClick()
-        assertTrue(downloadClicked)
+        composeTestRule.onNodeWithText("Unduh di Browser").performClick()
+        assertTrue(openReleaseClicked)
 
         composeTestRule.onNodeWithText("Tutup").performClick()
         assertTrue(dismissClicked)
     }
 
     @Test
-    fun updateSheet_displaysReadyToInstallState() {
-        var installClicked = false
-        val readyState = UpdatePromptState.ReadyToInstall(versionTag = "0.5.0")
+    fun updateSheet_displaysErrorStateAndTriggersRetryAndOpenGitHub() {
+        var retryClicked = false
+        var openReleaseClicked = false
+        val errorState = UpdatePromptState.Error(message = "Gagal terhubung ke server.")
 
         composeTestRule.setContent {
             MaterialTheme {
                 UpdateAvailableSheet(
-                    state = readyState,
+                    state = errorState,
                     appName = "Massbim Core",
-                    currentVersionName = "0.4.0",
+                    currentVersionName = "0.5.2",
                     onDismiss = {},
-                    onDownloadClick = {},
-                    onCancelDownloadClick = {},
-                    onOpenPermissionSettingsClick = {},
-                    onInstallClick = { installClicked = true },
-                    onRetryClick = {}
+                    onOpenReleasePageClick = { openReleaseClicked = true },
+                    onRetryClick = { retryClicked = true }
                 )
             }
         }
 
-        composeTestRule.onNodeWithText("Siap Dipasang").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Pasang Sekarang").performClick()
-        assertTrue(installClicked)
+        composeTestRule.onNodeWithText("Pembaruan Gagal").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Gagal terhubung ke server.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Coba Lagi").performClick()
+        assertTrue(retryClicked)
+        composeTestRule.onNodeWithText("Buka GitHub").performClick()
+        assertTrue(openReleaseClicked)
     }
 }

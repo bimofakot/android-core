@@ -13,6 +13,11 @@ import kotlinx.coroutines.CancellationException
  */
 public sealed interface UpdateCheckResult {
     /**
+     * Pengecekan pembaruan dinonaktifkan (misalnya pada build F-Droid atau Google Play).
+     */
+    public data object Disabled : UpdateCheckResult
+
+    /**
      * Tersedia versi pembaruan yang lebih baru daripada versi terpasang.
      */
     public data class UpdateAvailable(
@@ -49,13 +54,15 @@ public sealed interface UpdateCheckResult {
 }
 
 /**
- * Pemeriksa pembaruan aplikasi dengan dukungan ETag dan fallback otomatis ke `version.json`.
+ * Pemeriksa pembaruan aplikasi dengan dukungan ETag, fallback `version.json`,
+ * dan flag multi-kanal [enableUpdateCheck].
  */
 public object UpdateChecker {
     /**
      * Memeriksa pembaruan terbaru menggunakan [GitHubUpdateClient.checkLatestRelease]
      * dan melakukan fallback ke `version.json` jika diaktifkan saat rilis tidak lengkap atau gagal jaringan.
      *
+     * Set [enableUpdateCheck] ke `false` pada build F-Droid/Play Store untuk mematikan panggilan jaringan.
      * Set [forceRefresh] ke `true` untuk mengabaikan [cachedEtag] dan meminta respons segar dari GitHub API.
      */
     public suspend fun check(
@@ -63,20 +70,25 @@ public object UpdateChecker {
         cachedEtag: String? = null,
         cachedReleaseJson: String? = null,
         enableVersionJsonFallback: Boolean = true,
-        forceRefresh: Boolean = false
-    ): UpdateCheckResult = checkInternal(
-        config = config,
-        cachedEtag = cachedEtag,
-        cachedReleaseJson = cachedReleaseJson,
-        enableVersionJsonFallback = enableVersionJsonFallback,
-        forceRefresh = forceRefresh,
-        fetchLatestRelease = { cfg, etag, rawJson ->
-            GitHubUpdateClient.checkLatestRelease(cfg, etag, rawJson)
-        },
-        fetchVersionJson = { cfg, url ->
-            GitHubUpdateClient.downloadText(cfg, url).getOrThrow()
-        }
-    )
+        forceRefresh: Boolean = false,
+        enableUpdateCheck: Boolean = true
+    ): UpdateCheckResult {
+        if (!enableUpdateCheck) return UpdateCheckResult.Disabled
+        return checkInternal(
+            config = config,
+            cachedEtag = cachedEtag,
+            cachedReleaseJson = cachedReleaseJson,
+            enableVersionJsonFallback = enableVersionJsonFallback,
+            forceRefresh = forceRefresh,
+            enableUpdateCheck = true,
+            fetchLatestRelease = { cfg, etag, rawJson ->
+                GitHubUpdateClient.checkLatestRelease(cfg, etag, rawJson)
+            },
+            fetchVersionJson = { cfg, url ->
+                GitHubUpdateClient.downloadText(cfg, url).getOrThrow()
+            }
+        )
+    }
 
     internal suspend fun checkInternal(
         config: GitHubUpdateConfig,
@@ -84,6 +96,7 @@ public object UpdateChecker {
         cachedReleaseJson: String?,
         enableVersionJsonFallback: Boolean,
         forceRefresh: Boolean = false,
+        enableUpdateCheck: Boolean = true,
         fetchLatestRelease: suspend (
             GitHubUpdateConfig,
             String?,
@@ -91,6 +104,7 @@ public object UpdateChecker {
         ) -> GitHubReleaseCheckResult,
         fetchVersionJson: suspend (GitHubUpdateConfig, String) -> String
     ): UpdateCheckResult {
+        if (!enableUpdateCheck) return UpdateCheckResult.Disabled
         val etagToSend = if (forceRefresh) null else cachedEtag
         val rawJsonForCache = if (forceRefresh) null else cachedReleaseJson
         val primaryResult = fetchLatestRelease(config, etagToSend, rawJsonForCache)
