@@ -278,7 +278,9 @@ jobs:
                           for xml_path in sorted(glob.glob(f"{mod}/build/test-results/**/TEST-*.xml", recursive=True)):
                               root = ET.parse(xml_path).getroot()
                               for tc in root.findall(".//testcase"):
-                                  err = tc.find("failure") or tc.find("error")
+                                  err = tc.find("failure")
+                                  if err is None:
+                                      err = tc.find("error")
                                   if err is not None:
                                       if mod not in failed_mods:
                                           failed_mods.append(mod)
