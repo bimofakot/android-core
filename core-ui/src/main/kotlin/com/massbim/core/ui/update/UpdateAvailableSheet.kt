@@ -14,14 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -46,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import com.massbim.core.ui.R
 import com.massbim.core.ui.theme.LocalAccessibilityConfig
 import com.massbim.core.ui.theme.LocalMassbimSemanticColors
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,13 +50,9 @@ public fun UpdateAvailableSheet(
     appName: String,
     currentVersionName: String,
     onDismiss: () -> Unit,
-    onDownloadClick: () -> Unit,
-    onCancelDownloadClick: () -> Unit,
-    onOpenPermissionSettingsClick: () -> Unit,
-    onInstallClick: () -> Unit,
+    onOpenReleasePageClick: () -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenReleasePageClick: (() -> Unit)? = null,
     onOpenChangelogClick: (() -> Unit)? = null
 ) {
     if (state is UpdatePromptState.Hidden) return
@@ -96,27 +87,12 @@ public fun UpdateAvailableSheet(
                 is UpdatePromptState.Available ->
                     UpdateAvailableContent(
                         state = state,
-                        onDownloadClick = onDownloadClick
-                    )
-                is UpdatePromptState.Downloading ->
-                    UpdateDownloadingContent(
-                        state = state,
-                        onCancelDownloadClick = onCancelDownloadClick
-                    )
-                UpdatePromptState.Verifying -> UpdateVerifyingContent()
-                is UpdatePromptState.PermissionRequired ->
-                    UpdatePermissionRequiredContent(
-                        onOpenPermissionSettingsClick = onOpenPermissionSettingsClick
-                    )
-                is UpdatePromptState.ReadyToInstall ->
-                    UpdateReadyToInstallContent(
-                        state = state,
-                        onInstallClick = onInstallClick
+                        onOpenReleasePageClick = onOpenReleasePageClick
                     )
                 is UpdatePromptState.Error ->
                     UpdateErrorContent(
                         state = state,
-                        onRetryOrDownloadClick = if (state.canRetryDownload) onDownloadClick else onRetryClick,
+                        onRetryClick = onRetryClick,
                         onOpenReleasePageClick = onOpenReleasePageClick
                     )
             }
@@ -240,7 +216,7 @@ private fun UpdateUpToDateContent() {
 }
 
 @Composable
-private fun UpdateAvailableContent(state: UpdatePromptState.Available, onDownloadClick: () -> Unit) {
+private fun UpdateAvailableContent(state: UpdatePromptState.Available, onOpenReleasePageClick: () -> Unit) {
     val accessibility = LocalAccessibilityConfig.current
     val semantic = LocalMassbimSemanticColors.current
     Surface(
@@ -306,174 +282,23 @@ private fun UpdateAvailableContent(state: UpdatePromptState.Available, onDownloa
     }
 
     Button(
-        onClick = onDownloadClick,
+        onClick = onOpenReleasePageClick,
         modifier =
         Modifier
             .fillMaxWidth()
             .heightIn(min = accessibility.minTouchTarget)
     ) {
-        Icon(Icons.Outlined.Download, contentDescription = null)
+        Icon(Icons.Outlined.OpenInBrowser, contentDescription = null)
         Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
-        Text(text = stringResource(R.string.massbim_update_download_install))
-    }
-}
-
-@Composable
-private fun UpdateDownloadingContent(state: UpdatePromptState.Downloading, onCancelDownloadClick: () -> Unit) {
-    val accessibility = LocalAccessibilityConfig.current
-    val safeProgress = state.progress.coerceIn(0f, 1f)
-    val percent = (safeProgress * 100f).roundToInt()
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.massbim_update_downloading_title, state.versionTag),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            LinearProgressIndicator(
-                progress = { safeProgress },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                text =
-                if (!state.progressLabel.isNullOrBlank()) {
-                    "$percent% (${state.progressLabel})"
-                } else {
-                    "$percent%"
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-    OutlinedButton(
-        onClick = onCancelDownloadClick,
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = accessibility.minTouchTarget)
-    ) {
-        Text(text = stringResource(R.string.massbim_action_cancel))
-    }
-}
-
-@Composable
-private fun UpdateVerifyingContent() {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp))
-            Text(
-                text = stringResource(R.string.massbim_update_verifying_title),
-                style = MaterialTheme.typography.titleSmall
-            )
-        }
-    }
-}
-
-@Composable
-private fun UpdatePermissionRequiredContent(onOpenPermissionSettingsClick: () -> Unit) {
-    val accessibility = LocalAccessibilityConfig.current
-    val semantic = LocalMassbimSemanticColors.current
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = semantic.warningContainer,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.WarningAmber,
-                contentDescription = null,
-                tint = semantic.onWarningContainer
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.massbim_update_perm_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = semantic.onWarningContainer
-                )
-                Text(
-                    text = stringResource(R.string.massbim_update_perm_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = semantic.onWarningContainer
-                )
-            }
-        }
-    }
-    Button(
-        onClick = onOpenPermissionSettingsClick,
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = accessibility.minTouchTarget)
-    ) {
-        Icon(Icons.Outlined.InstallMobile, contentDescription = null)
-        Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
-        Text(text = stringResource(R.string.massbim_update_perm_action))
-    }
-}
-
-@Composable
-private fun UpdateReadyToInstallContent(state: UpdatePromptState.ReadyToInstall, onInstallClick: () -> Unit) {
-    val accessibility = LocalAccessibilityConfig.current
-    val semantic = LocalMassbimSemanticColors.current
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = semantic.successContainer,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.massbim_update_ready_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = semantic.onSuccessContainer
-            )
-            Text(
-                text = stringResource(R.string.massbim_update_ready_desc, state.versionTag),
-                style = MaterialTheme.typography.bodySmall,
-                color = semantic.onSuccessContainer
-            )
-        }
-    }
-    Button(
-        onClick = onInstallClick,
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = accessibility.minTouchTarget)
-    ) {
-        Text(text = stringResource(R.string.massbim_update_install_now))
+        Text(text = stringResource(R.string.massbim_update_download_browser))
     }
 }
 
 @Composable
 private fun UpdateErrorContent(
     state: UpdatePromptState.Error,
-    onRetryOrDownloadClick: () -> Unit,
-    onOpenReleasePageClick: (() -> Unit)?
+    onRetryClick: () -> Unit,
+    onOpenReleasePageClick: () -> Unit
 ) {
     val accessibility = LocalAccessibilityConfig.current
     Surface(
@@ -511,7 +336,7 @@ private fun UpdateErrorContent(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Button(
-            onClick = onRetryOrDownloadClick,
+            onClick = onRetryClick,
             modifier =
             Modifier
                 .weight(1f)
@@ -519,22 +344,20 @@ private fun UpdateErrorContent(
         ) {
             Text(text = stringResource(R.string.massbim_action_retry))
         }
-        if (onOpenReleasePageClick != null) {
-            OutlinedButton(
-                onClick = onOpenReleasePageClick,
-                modifier =
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = accessibility.minTouchTarget)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.OpenInBrowser,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
-                Text(text = stringResource(R.string.massbim_update_open_release_page))
-            }
+        OutlinedButton(
+            onClick = onOpenReleasePageClick,
+            modifier =
+            Modifier
+                .weight(1f)
+                .heightIn(min = accessibility.minTouchTarget)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.OpenInBrowser,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+            Text(text = stringResource(R.string.massbim_update_open_release_page))
         }
     }
 }
